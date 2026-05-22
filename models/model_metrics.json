@@ -1,0 +1,25 @@
+{
+  "accuracy": 94.88,
+  "recall": 82.35,
+  "specificity": 95.84,
+  "precision": 60.12,
+  "confusion_matrix": {
+    "tn": 1496,
+    "fp": 65,
+    "fn": 21,
+    "tp": 98
+  },
+  "total_samples": 1680,
+  "features_used": [
+    "temperatura",
+    "umidade",
+    "velocidade_vento",
+    "pressao_atmosferica",
+    "nivel_mare",
+    "chuva_1h",
+    "chuva_3h",
+    "chuva_6h",
+    "dist_rio_km",
+    "regiao"
+  ]
+}

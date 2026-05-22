@@ -1,0 +1,8 @@
+.venv/
+
+__pycache__/
+*.pyc
+
+next_changes.md
+urbsense_2026-05-22T00-45-18.md
+MapaFisicoePoliticoJP.pdf
