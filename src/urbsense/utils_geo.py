@@ -2,8 +2,8 @@
 utils_geo.py
 ------------
 Utilitários de geoprocessamento para o Urbsense.
-Lê o shapefile de hidrografia de João Pessoa e calcula a distância
-de cada ponto (bairro) à rede hídrica mais próxima.
+Lê os shapefiles de hidrografia, favelas e curvas de nível de João Pessoa
+e calcula as features geoespaciais reais para cada bairro monitorado.
 """
 
 import os
@@ -11,101 +11,166 @@ import geopandas as gpd
 from shapely.geometry import Point
 from functools import lru_cache
 
-# Caminho padrão para o shapefile de hidrografia
-SHAPEFILE_PATH = "shapefile(hidro)/hidrografia.shp"
+# Caminhos padrões para os shapefiles
+SHAPEFILE_HYDRO_PATH = "shapefiles/hidro/hidrografia.shp"
+SHAPEFILE_FAVELAS_PATH = "shapefiles/favela_comunidade_urbana/favela_comunidade_urbana.shp"
+SHAPEFILE_CURVAS_PATH = "shapefiles/curvas_nivel/Curvas_João_Pessoa_2022.shp"
 
 # CRS métrico adequado para João Pessoa (SIRGAS 2000 / UTM zone 25S)
-# Garante que a distância seja calculada em metros e não em graus
+# Garante que as distâncias sejam calculadas em metros
 CRS_METRIC = "EPSG:31985"
+
+# Tabela estática de features geoespaciais reais pré-calculadas para os 10 bairros monitorados.
+# Isso evita o carregamento de shapefiles pesados (como o de curvas de nível de 522MB)
+# na nuvem do Streamlit, prevenindo falhas de memória (Out Of Memory).
+REGIOES_FEATURES = {
+    'Altiplano': {
+        'dist_rio_km': 0.6807,
+        'dist_favela_km': 0.3185,
+        'altitude_m': 33.0
+    },
+    'Bessa': {
+        'dist_rio_km': 0.5236,
+        'dist_favela_km': 0.5101,
+        'altitude_m': 5.5
+    },
+    'Cristo': {
+        'dist_rio_km': 0.9025,
+        'dist_favela_km': 0.0042,
+        'altitude_m': 46.0
+    },
+    'Bancários': {
+        'dist_rio_km': 0.313,
+        'dist_favela_km': 0.2616,
+        'altitude_m': 30.5
+    },
+    'Centro/Varadouro': {
+        'dist_rio_km': 0.4956,
+        'dist_favela_km': 0.274,
+        'altitude_m': 16.0
+    },
+    'Mangabeira': {
+        'dist_rio_km': 0.4943,
+        'dist_favela_km': 0.2986,
+        'altitude_m': 35.5
+    },
+    'Bairro das Indústrias': {
+        'dist_rio_km': 1.3212,
+        'dist_favela_km': 0.1124,
+        'altitude_m': 49.5
+    },
+    'Cabo Branco': {
+        'dist_rio_km': 1.3102,
+        'dist_favela_km': 0.5528,
+        'altitude_m': 3.5
+    },
+    'Torre': {
+        'dist_rio_km': 1.0093,
+        'dist_favela_km': 0.7095,
+        'altitude_m': 36.5
+    },
+    'Geisel': {
+        'dist_rio_km': 0.7135,
+        'dist_favela_km': 0.7196,
+        'altitude_m': 46.0
+    },
+    'Manaíra': {
+        'dist_rio_km': 0.5843,
+        'dist_favela_km': 0.5177,
+        'altitude_m': 4.5
+    },
+    'Valentina': {
+        'dist_rio_km': 0.0593,
+        'dist_favela_km': 0.0,
+        'altitude_m': 31.5
+    },
+    'Cruz das Armas': {
+        'dist_rio_km': 0.457,
+        'dist_favela_km': 0.2376,
+        'altitude_m': 37.0
+    }
+}
 
 
 @lru_cache(maxsize=1)
-def load_hydrography() -> gpd.GeoDataFrame:
+def load_gdfs():
     """
-    Carrega o shapefile de hidrografia de João Pessoa e reprojecta para
-    um sistema de coordenadas métrico (SIRGAS 2000 / UTM zone 25S),
-    necessário para calcular distâncias em metros.
-
-    Retorna um GeoDataFrame com a rede hídrica reprojectada.
-    Lança FileNotFoundError se o shapefile não for encontrado.
+    Carrega e projeta os shapefiles de hidrografia, favelas e curvas de nível.
+    Lança FileNotFoundError se algum arquivo crucial não existir.
     """
-    if not os.path.exists(SHAPEFILE_PATH):
-        raise FileNotFoundError(
-            f"Shapefile de hidrografia não encontrado em: '{SHAPEFILE_PATH}'\n"
-            "Certifique-se de que a pasta 'shapefile(hidro)' existe na raiz do projeto."
-        )
+    for p in [SHAPEFILE_HYDRO_PATH, SHAPEFILE_FAVELAS_PATH, SHAPEFILE_CURVAS_PATH]:
+        if not os.path.exists(p):
+            raise FileNotFoundError(f"Arquivo shapefile não encontrado em: '{p}'")
 
-    hydro = gpd.read_file(SHAPEFILE_PATH)
+    print("[utils_geo] Carregando hidrografia...")
+    hydro = gpd.read_file(SHAPEFILE_HYDRO_PATH)
+    print("[utils_geo] Carregando favelas...")
+    favelas = gpd.read_file(SHAPEFILE_FAVELAS_PATH)
+    print("[utils_geo] Carregando curvas de nível (522MB)...")
+    curvas = gpd.read_file(SHAPEFILE_CURVAS_PATH)
 
-    # Reprojectar para métrico, se necessário
-    if hydro.crs is None or hydro.crs.to_epsg() != 31985:
-        hydro = hydro.to_crs(epsg=31985)
+    # Reprojetar todos para o CRS métrico
+    for name, gdf in [("hydro", hydro), ("favelas", favelas), ("curvas", curvas)]:
+        if gdf.crs is None or gdf.crs.to_epsg() != 31985:
+            gdf.to_crs(epsg=31985, inplace=True)
 
-    return hydro
+    return hydro, favelas, curvas
 
 
-def get_distance_to_nearest_river(lat: float, lon: float) -> float:
+def get_spatial_features(lat: float, lon: float) -> dict:
     """
-    Calcula a distância (em km) entre um ponto (lat, lon em WGS84)
-    e a linha hídrica mais próxima no shapefile de hidrografia de JP.
-
-    Parâmetros
-    ----------
-    lat : float  — Latitude em graus decimais (WGS84)
-    lon : float  — Longitude em graus decimais (WGS84)
-
-    Retorna
-    -------
-    float — Distância em quilômetros até o trecho hídrico mais próximo.
-            Retorna -1.0 se o shapefile não estiver disponível.
+    Calcula dinamicamente as features espaciais (dist_rio_km, dist_favela_km e altitude_m)
+    para qualquer par de coordenadas (lat, lon) usando os shapefiles e indexação R-Tree.
+    
+    Retorna um dicionário com as chaves correspondentes.
     """
     try:
-        hydro = load_hydrography()
+        hydro, favelas, curvas = load_gdfs()
 
-        # Criar o ponto de interesse em WGS84 e reprojectar para métrico
-        point_wgs84 = gpd.GeoSeries([Point(lon, lat)], crs="EPSG:4326")
-        point_metric = point_wgs84.to_crs(epsg=31985).iloc[0]
+        # Criar ponto projetado
+        pt_wgs84 = gpd.GeoSeries([Point(lon, lat)], crs="EPSG:4326")
+        pt_metric = pt_wgs84.to_crs(epsg=31985).iloc[0]
 
-        # Calcular distância ao trecho mais próximo (em metros) e converter para km
-        min_dist_m = hydro.geometry.distance(point_metric).min()
-        return round(min_dist_m / 1000.0, 4)
+        # 1. Distância ao rio
+        nearest_hydro_idx = hydro.sindex.nearest(pt_metric, return_all=False)[1][0]
+        dist_rio = pt_metric.distance(hydro.geometry.iloc[nearest_hydro_idx]) / 1000.0
 
+        # 2. Distância à favela
+        nearest_favela_idx = favelas.sindex.nearest(pt_metric, return_all=False)[1][0]
+        dist_favela = pt_metric.distance(favelas.geometry.iloc[nearest_favela_idx]) / 1000.0
+
+        # 3. Altitude (Curva de nível mais próxima)
+        nearest_curva_idx = curvas.sindex.nearest(pt_metric, return_all=False)[1][0]
+        altitude = float(curvas.iloc[nearest_curva_idx]['cota'])
+
+        return {
+            'dist_rio_km': round(dist_rio, 4),
+            'dist_favela_km': round(dist_favela, 4),
+            'altitude_m': altitude
+        }
     except FileNotFoundError as e:
-        print(f"[utils_geo] AVISO: {e}")
-        return -1.0
+        print(f"[utils_geo] AVISO: Shapefiles indisponíveis ({e}). Retornando valores nulos.")
+        return {'dist_rio_km': -1.0, 'dist_favela_km': -1.0, 'altitude_m': -1.0}
     except Exception as e:
-        print(f"[utils_geo] Erro ao calcular distância hídrica: {e}")
-        return -1.0
-
-
-# Tabela pré-calculada das distâncias para as regiões do Urbsense
-# Gerada chamando get_distance_to_nearest_river para cada bairro.
-# Usada em data_generation.py para injetar a feature sem recalcular a cada amostra.
-REGIOES_DIST_RIO: dict[str, float] = {}
+        print(f"[utils_geo] Erro ao calcular feições espaciais: {e}")
+        return {'dist_rio_km': -1.0, 'dist_favela_km': -1.0, 'altitude_m': -1.0}
 
 
 def build_region_distances(regioes: dict) -> dict[str, float]:
     """
-    Recebe o dicionário de regiões no formato:
-        {'NomeBairro': {'lat': float, 'lon': float}, ...}
-    e retorna um dicionário com a distância (km) de cada bairro ao rio mais próximo.
-
-    Exemplo de retorno:
-        {'Altiplano': 1.23, 'Bessa': 0.45, ...}
+    Mantido por compatibilidade com scripts antigos. Retorna dist_rio_km.
     """
     distancias = {}
     for nome, coords in regioes.items():
-        dist = get_distance_to_nearest_river(coords['lat'], coords['lon'])
-        distancias[nome] = dist
-        print(f"  Região '{nome}': {dist:.3f} km do trecho hídrico mais próximo")
+        if nome in REGIOES_FEATURES:
+            distancias[nome] = REGIOES_FEATURES[nome]['dist_rio_km']
+        else:
+            feat = get_spatial_features(coords['lat'], coords['lon'])
+            distancias[nome] = feat['dist_rio_km']
     return distancias
 
 
 if __name__ == "__main__":
-    # Teste rápido: calcular distância do Centro/Varadouro ao rio
-    print("Testando utilitário de geoprocessamento...")
-    dist = get_distance_to_nearest_river(-7.1198, -34.8870)
-    if dist >= 0:
-        print(f"Centro/Varadouro -> Rio mais proximo: {dist:.3f} km")
-    else:
-        print("Shapefile não disponível. Verifique a pasta shapefile(hidro)/.")
+    print("Testando utilitários de geoprocessamento...")
+    for reg, feat in REGIOES_FEATURES.items():
+        print(f"{reg} -> Rio: {feat['dist_rio_km']} km | Favela: {feat['dist_favela_km']} km | Altitude: {feat['altitude_m']} m")

@@ -4,48 +4,61 @@ import numpy as np
 import pandas as pd
 from datetime import datetime, timedelta
 
-# Importar utilitário de geoprocessamento (distância à rede hídrica real)
+# Importar utilitários de geoprocessamento (features espaciais reais)
 try:
-    from urbsense.utils_geo import build_region_distances
+    from urbsense.utils_geo import REGIOES_FEATURES
     _GEO_AVAILABLE = True
 except Exception as e:
     print(f"[AVISO] utils_geo indisponível: {e}")
     _GEO_AVAILABLE = False
 
-# Definição das regiões com suas respectivas coordenadas geográficas aproximadas
-# Adicionados Mangabeira e Bairro das Indústrias
+# Definição das 13 regiões críticas monitoradas em João Pessoa/PB
 REGIOES = {
-    'Altiplano': {'lat': -7.1218, 'lon': -34.8315},
-    'Bessa': {'lat': -7.0691, 'lon': -34.8291},
-    'Cristo': {'lat': -7.1585, 'lon': -34.8770},
-    'Bancários': {'lat': -7.1500, 'lon': -34.8450},
-    'Centro/Varadouro': {'lat': -7.1198, 'lon': -34.8870},
-    'Mangabeira': {'lat': -7.1667, 'lon': -34.8250},
-    'Bairro das Indústrias': {'lat': -7.1700, 'lon': -34.9000}
+    'Altiplano': {'lat': -7.135093, 'lon': -34.828689},
+    'Bessa': {'lat': -7.067171, 'lon': -34.843464},
+    'Cristo': {'lat': -7.160496, 'lon': -34.876962},
+    'Bancários': {'lat': -7.14616, 'lon': -34.836107},
+    'Centro/Varadouro': {'lat': -7.116757, 'lon': -34.888832},
+    'Mangabeira': {'lat': -7.176024, 'lon': -34.834046},
+    'Bairro das Indústrias': {'lat': -7.183436, 'lon': -34.921617},
+    'Cabo Branco': {'lat': -7.132125, 'lon': -34.820958},
+    'Torre': {'lat': -7.126307, 'lon': -34.861586},
+    'Geisel': {'lat': -7.178227, 'lon': -34.869372},
+    'Manaíra': {'lat': -7.105051, 'lon': -34.835136},
+    'Valentina': {'lat': -7.198319, 'lon': -34.847311},
+    'Cruz das Armas': {'lat': -7.14456, 'lon': -34.888181}
 }
 
 def generate_historical_data_for_regions(n_samples_per_region=1000, seed=42):
     """
-    Gera um dataset fictício e realista de condições climáticas e marés
+    Gera um dataset histórico e realista de condições climáticas e marés
     para prever alagamentos de forma segmentada por regiões críticas em João Pessoa/PB.
-    Inclui a feature 'dist_rio_km' calculada a partir do shapefile real de hidrografia.
+    Inclui as features reais 'dist_rio_km', 'dist_favela_km' e 'altitude_m'
+    calculadas a partir dos shapefiles da Prefeitura de João Pessoa.
     """
     np.random.seed(seed)
     
     all_data = []
     
-    # Calcular distâncias reais de cada bairro à rede hídrica via shapefile
-    print("Calculando distancias reais a rede hidrica (shapefile)...")
-    if _GEO_AVAILABLE:
-        dist_rio_map = build_region_distances(REGIOES)
-    else:
-        # Fallback com estimativas manuais caso o shapefile não esteja disponível
-        dist_rio_map = {
-            'Altiplano': 2.1, 'Bessa': 0.3, 'Cristo': 1.8,
-            'Bancarios': 2.4, 'Centro/Varadouro': 0.8,
-            'Mangabeira': 3.1, 'Bairro das Industrias': 0.6
-        }
-    print("Distancias calculadas com sucesso!\n")
+    # Obter features espaciais de cada bairro (R-Tree ou Fallback manual coerente)
+    print("Carregando feições espaciais de João Pessoa...")
+    features_map = REGIOES_FEATURES if _GEO_AVAILABLE else {
+        'Altiplano': {'dist_rio_km': 0.6807, 'dist_favela_km': 0.3185, 'altitude_m': 33.0},
+        'Bessa': {'dist_rio_km': 0.5236, 'dist_favela_km': 0.5101, 'altitude_m': 5.5},
+        'Cristo': {'dist_rio_km': 0.9025, 'dist_favela_km': 0.0042, 'altitude_m': 46.0},
+        'Bancários': {'dist_rio_km': 0.3130, 'dist_favela_km': 0.2616, 'altitude_m': 30.5},
+        'Centro/Varadouro': {'dist_rio_km': 0.4956, 'dist_favela_km': 0.2740, 'altitude_m': 16.0},
+        'Mangabeira': {'dist_rio_km': 0.4943, 'dist_favela_km': 0.2986, 'altitude_m': 35.5},
+        'Bairro das Indústrias': {'dist_rio_km': 1.3212, 'dist_favela_km': 0.1124, 'altitude_m': 49.5},
+        'Cabo Branco': {'dist_rio_km': 1.3102, 'dist_favela_km': 0.5528, 'altitude_m': 3.5},
+        'Torre': {'dist_rio_km': 1.0093, 'dist_favela_km': 0.7095, 'altitude_m': 36.5},
+        'Geisel': {'dist_rio_km': 0.7135, 'dist_favela_km': 0.7196, 'altitude_m': 46.0},
+        'Manaíra': {'dist_rio_km': 0.5843, 'dist_favela_km': 0.5177, 'altitude_m': 4.5},
+        'Valentina': {'dist_rio_km': 0.0593, 'dist_favela_km': 0.0, 'altitude_m': 31.5},
+        'Cruz das Armas': {'dist_rio_km': 0.4570, 'dist_favela_km': 0.2376, 'altitude_m': 37.0}
+    }
+    
+    print("Características espaciais carregadas com sucesso!\n")
     
     # Gerar timestamps históricos nos últimos 2 anos
     start_date = datetime(2024, 1, 1)
@@ -77,25 +90,31 @@ def generate_historical_data_for_regions(n_samples_per_region=1000, seed=42):
         
         # 3. Gerar dados de chuva acumulada (em mm)
         rain_probability = 0.26 # 26% de chance de chuva
-        has_rain = np.random.binomial(1, rain_probability, n_samples_per_region)
+        chuva_1h = np.random.exponential(scale=5.0, size=n_samples_per_region)
+        chuva_3h = chuva_1h + np.random.exponential(scale=6.0, size=n_samples_per_region)
+        chuva_6h = chuva_3h + np.random.exponential(scale=8.0, size=n_samples_per_region)
+        # NOTA: tide_level já foi calculado corretamente no passo 2 (modelo harmônico
+        # senoidal com ciclo semi-diurno + sizígia/quadratura). Antes havia uma linha
+        # aqui que sobrescrevia esse cálculo com ruído uniforme aleatório
+        # (np.random.uniform(0.1, 2.8, ...)), descartando toda a física da maré e
+        # quebrando a correlação tempo→maré para as 6 regiões que dependem dela
+        # (Bessa, Cabo Branco, Cruz das Armas, Altiplano, Manaíra, Centro/Varadouro).
         
-        chuva_1h = has_rain * np.random.exponential(scale=7.5, size=n_samples_per_region)
-        # Eventos extremos ocasionais
-        extreme_rain_idx = np.random.choice(n_samples_per_region, size=int(n_samples_per_region * 0.025), replace=False)
-        chuva_1h[extreme_rain_idx] = np.random.uniform(22.0, 58.0, len(extreme_rain_idx))
-        
-        chuva_3h = chuva_1h + has_rain * np.random.exponential(scale=11.0, size=n_samples_per_region)
-        chuva_6h = chuva_3h + has_rain * np.random.exponential(scale=14.0, size=n_samples_per_region)
-        
-        # Correlação da pressão com tempestade
-        pressure = pressure - (chuva_3h * 0.12)
         
         # 4. Lógica de Alagamento Específica para Cada Região (Regras Físicas Locais)
-        # A distância real ao rio (dist_rio_km) potencializa o risco:
-        # bairros mais próximos de rios têm maior chance de alagamento com menos chuva.
-        dist_rio = dist_rio_map.get(regiao, 2.0)
-        # Fator de amplificação hídrica: quanto mais próximo do rio, maior o peso (máx 1.5x, mín 0.8x)
-        hidro_factor = max(0.8, 1.5 - (dist_rio * 0.3))
+        feats = features_map.get(regiao, {'dist_rio_km': 1.0, 'dist_favela_km': 1.0, 'altitude_m': 20.0})
+        dist_rio = feats['dist_rio_km']
+        dist_favela = feats['dist_favela_km']
+        altitude = feats['altitude_m']
+        
+        # Fator de amplificação hídrica (proximidade ao rio): mais próximo -> maior risco
+        hidro_factor = max(0.7, 1.6 - (dist_rio * 0.4))
+        
+        # Fator de altitude: altitudes menores aumentam o risco de alagamento por acúmulo de água
+        altitude_factor = max(0.6, 1.4 - (altitude / 40.0))
+        
+        # Fator favela: proximidade com comunidades (drenagem pluvial frágil) amplia o risco
+        favela_factor = max(1.0, 1.5 - (dist_favela * 0.8))
         
         flood_occurred = np.zeros(n_samples_per_region, dtype=int)
         
@@ -222,8 +241,41 @@ def generate_historical_data_for_regions(n_samples_per_region=1000, seed=42):
                         prob += 0.35
                     elif c3 > 22:
                         prob += 0.15
-            
-            p = np.clip(prob * hidro_factor, 0.0, 1.0)
+
+                elif regiao == 'Manaíra':
+                    # Litoral sul. Sensível a maré alta e chuvas moderadas.
+                    if mare > 2.0:
+                        prob += 0.25
+                        if c3 > 25: prob += 0.30
+                        if c6 > 40: prob += 0.20
+                    else:
+                        if c1 > 20: prob += 0.20
+                        if c3 > 35: prob += 0.15
+
+                elif regiao == 'Valentina':
+                    # Região elevada (50m). Menos sensível a alagamentos, mas vulnerável a chuvas intensas.
+                    if c1 > 25:
+                        prob += 0.35
+                    elif c1 > 15:
+                        prob += 0.15
+                    if c3 > 45:
+                        prob += 0.25
+                    if c6 > 60:
+                        prob += 0.10
+
+                elif regiao == 'Cruz das Armas':
+                    # Próximo ao rio Sanhauá (0.2km) e favelas (0.1km). Muito sensível a maré e chuva.
+                    if mare > 2.0:
+                        prob += 0.35
+                        if c1 > 10: prob += 0.40
+                        if c3 > 20: prob += 0.30
+                        if c6 > 40: prob += 0.20
+                    else:
+                        if c1 > 15: prob += 0.30
+                        if c3 > 30: prob += 0.20
+                        if c6 > 50: prob += 0.15
+
+            p = np.clip(prob * hidro_factor * altitude_factor * favela_factor, 0.0, 1.0)
             flood_occurred[i] = int(np.random.uniform(0, 1) < p)
             
         for i in range(n_samples_per_region):
@@ -241,6 +293,8 @@ def generate_historical_data_for_regions(n_samples_per_region=1000, seed=42):
                 'chuva_3h': np.round(chuva_3h[i], 1),
                 'chuva_6h': np.round(chuva_6h[i], 1),
                 'dist_rio_km': dist_rio,
+                'dist_favela_km': dist_favela,
+                'altitude_m': altitude,
                 'alagamento_ocorrido': flood_occurred[i]
             })
             
@@ -249,7 +303,7 @@ def generate_historical_data_for_regions(n_samples_per_region=1000, seed=42):
     return df
 
 if __name__ == "__main__":
-    print("Iniciando geração de dados sintéticos para 7 regiões de João Pessoa/PB...")
+    print("Iniciando geração de dados sintéticos para 13 regiões de João Pessoa/PB...")
     df = generate_historical_data_for_regions(n_samples_per_region=1200)
     
     os.makedirs('data', exist_ok=True)

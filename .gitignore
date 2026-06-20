@@ -3,6 +3,34 @@
 __pycache__/
 *.pyc
 
+# Arquivos temporários e anexos pesados
 next_changes.md
 urbsense_2026-05-22T00-45-18.md
 MapaFisicoePoliticoJP.pdf
+urbsense.zip
+
+# Obsidian
+.obsidian/
+Obsidian.lnk
+
+
+relatorios
+# Configurações de credenciais locais
+.streamlit/secrets.toml
+
+# Dados locais dinâmicos e privados (Segurança & LGPD)
+data/users.json
+data/subscribers.json
+data/rain_events_local.json
+
+# Shapefiles pesados (evita estourar o limite de 100MB do GitHub)
+shapefiles/
+shapefile(hidro)/
+shapefile_*/
+
+# Modelos de Machine Learning binários (gerados dinamicamente)
+models/*.pkl
+
+generate_report.py
+generate_report_v1.4.py
+generate_report_v1.3.py
