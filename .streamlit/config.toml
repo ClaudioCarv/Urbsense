@@ -1,0 +1,7 @@
+[server]
+# Arquivo de entrada principal para o Streamlit Cloud
+# (o Cloud sempre procura streamlit_app.py na raiz por padrão)
+
+[runner]
+# Garante que o diretório de trabalho seja a raiz do projeto,
+# para que os caminhos relativos de shapefiles/ e models/ funcionem corretamente
