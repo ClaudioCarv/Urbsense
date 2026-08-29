@@ -2,8 +2,11 @@ import os
 import sys
 
 # Garante que o pacote urbsense (dentro de src/) seja encontrado
-# Necessário para o Streamlit Cloud e execução a partir da raiz do projeto
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src"))
+# app.py está em src/urbsense/ → subir 1 nível chega em src/
+_THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+_SRC_DIR = os.path.dirname(_THIS_DIR)  # src/
+if _SRC_DIR not in sys.path:
+    sys.path.insert(0, _SRC_DIR)
 
 import json
 import streamlit as st
