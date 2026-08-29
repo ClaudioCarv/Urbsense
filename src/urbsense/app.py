@@ -1223,6 +1223,12 @@ def show_login_page():
         st.markdown('<div class="intro-container">', unsafe_allow_html=True)
         st.markdown('<div class="intro-logo">⛈️ URBSENSE</div>', unsafe_allow_html=True)
         st.markdown('<div class="intro-title">Previsão e Monitoramento Inteligente de Alagamentos</div>', unsafe_allow_html=True)
+        st.markdown(
+            '<div style="display:inline-block;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);'
+            'border-radius:20px;padding:4px 14px;margin-bottom:1.2rem;font-size:0.85rem;color:#38bdf8;font-weight:600;">'
+            '👨‍💻 Desenvolvido por <strong>Cláudio Carvalho</strong> | Projeto TCC</div>',
+            unsafe_allow_html=True
+        )
 
         features = [
             ("🛰️", "Previsão em Tempo Real", "Coleta contínua de dados meteorológicos locais via API Open-Meteo para monitoramento preventivo constante."),
@@ -1455,8 +1461,8 @@ def show_login_page():
 
         st.markdown('</div>', unsafe_allow_html=True)
         st.markdown(
-            "<p style='text-align:center;color:#475569;font-size:0.75rem;margin-top:1.5rem;'>"
-            "🔒 Acesso restrito — Urbsense PB © 2026</p>",
+            "<p style='text-align:center;color:#64748b;font-size:0.78rem;margin-top:1.5rem;'>"
+            "🔒 Urbsense PB © 2026 — Desenvolvido por <strong style='color:#38bdf8;'>Cláudio Carvalho</strong></p>",
             unsafe_allow_html=True
         )
 
@@ -1474,8 +1480,16 @@ if st.session_state.get('login_success'):
 # ===================== CABEÇALHO (somente quando logado) =====================
 st.markdown("""
 <div class="header-container">
-    <h1 class="header-title">⛈️ URBSENSE</h1>
-    <div class="header-subtitle">Previsão e Monitoramento Inteligente de Alagamentos por Regiões - João Pessoa/PB</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+        <div>
+            <h1 class="header-title" style="margin:0;">⛈️ URBSENSE</h1>
+            <div class="header-subtitle">Previsão e Monitoramento Inteligente de Alagamentos por Regiões - João Pessoa/PB</div>
+        </div>
+        <div style="background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.25);border-radius:12px;padding:8px 16px;text-align:right;">
+            <span style="color:#64748b;font-size:0.72rem;text-transform:uppercase;letter-spacing:0.8px;display:block;">Autoria & Desenvolvimento</span>
+            <span style="color:#38bdf8;font-weight:700;font-size:0.92rem;">👨‍💻 Cláudio Carvalho</span>
+        </div>
+    </div>
 </div>
 """, unsafe_allow_html=True)
 
@@ -1546,7 +1560,13 @@ with st.sidebar:
     st.caption("A maré afeta diretamente o escoamento urbano pluvial em regiões como Bessa, Centro e Altiplano.")
 
     st.markdown("---")
-    st.markdown("<p style='text-align:center;color:#64748b;font-size:0.8rem;'>Urbsense PB © 2026</p>", unsafe_allow_html=True)
+    st.markdown("""
+    <div style="text-align:center;padding:10px;background:rgba(15,23,42,0.6);border-radius:12px;border:1px solid rgba(255,255,255,0.06);margin-top:6px;">
+        <p style="margin:0;color:#94a3b8;font-size:0.75rem;">👨‍💻 Desenvolvido por</p>
+        <p style="margin:2px 0 0;color:#38bdf8;font-weight:700;font-size:0.88rem;">Cláudio Carvalho</p>
+        <p style="margin:3px 0 0;color:#64748b;font-size:0.72rem;">Urbsense PB © 2026</p>
+    </div>
+    """, unsafe_allow_html=True)
 
 
 
@@ -2575,3 +2595,11 @@ if tab_adminhub is not None:
                 st_df_stretch(df_hist, hide_index=True)
 
         st.markdown('</div>', unsafe_allow_html=True)
+
+# Rodapé Geral da Aplicação
+st.markdown("""
+<div style="text-align:center;padding:1.8rem 0 0.8rem;color:#64748b;font-size:0.8rem;border-top:1px solid rgba(255,255,255,0.05);margin-top:2.5rem;">
+    ⛈️ <strong>Urbsense PB © 2026</strong> — Sistema Inteligente de Previsão e Monitoramento de Alagamentos<br>
+    <span style="color:#94a3b8;">Projeto concebido e desenvolvido por <strong style="color:#38bdf8;">Cláudio Carvalho</strong></span>
+</div>
+""", unsafe_allow_html=True)
