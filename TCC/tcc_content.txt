@@ -1,0 +1,268 @@
+[7] UNIVERSIDADE ESTADUAL DA PARAÍBA
+
+[8] GOVERNO DO ESTADO DA PARAÍBA
+
+[9] SECRETARIA DE ESTADO DA CIÊNCIA, TECNOLOGIA, INOVAÇÃO E ENSINO SUPERIOR - SECTIES
+
+[10] PÓLO CAMPINA GRANDE
+
+[11] CURSO DE CIÊNCIA DE DADOS
+
+[19] JOSÉ CLÁUDIO ANDRADE DE CARVALHO
+
+[32] DESENVOLVIMENTO DE UM PROTÓTIPO DE UMA PLATAFORMA INTELIGENTE PARA MONITORAMENTO DE ALAGAMENTOS NA CIDADE DE JOÃO PESSOA UTILIZANDO MACHINE LEARNING: URBSENSE
+
+[52] JOÃO PESSOA
+
+[53] 2026
+
+[54] JOSÉ CLÁUDIO ANDRADE DE CARVALHO
+
+[67] DESENVOLVIMENTO DE UM PROTÓTIPO DE UMA PLATAFORMA INTELIGENTE PARA MONITORAMENTO DE ALAGAMENTOS NA CIDADE DE JOÃO PESSOA UTILIZANDO MACHINE LEARNING: URBSENSE
+
+[78] Trabalho de Conclusão de Curso (Artigo) apresentado à Coordenação do Curso de Ciência de Dados da Universidade Estadual da Paraíba, como requisito parcial à obtenção do título de Tecnólogo em Ciência de Dados.
+
+[80] Área de concentração: Aprendizado de Máquina e Ciência de Dados.
+
+[84] Orientadora: Profa. Ma. Jessily Medeiros Quaresma.
+
+[95] JOÃO PESSOA
+
+[96] 2026
+
+[125] nome do aluno
+
+[134] José CLáudio Andrade de carvalho
+
+[139] Desenvolvimento de um protótipo de uma plataforma Inteligente para monitoramento de alagamentos na cidade de João Pessoa utilizando machine Learning: Urbsense 
+
+[143] Trabalho de Conclusão de Curso (Artigo) apresentado à Coordenação do Curso de Ciência de Dados da Universidade Estadual da Paraíba, como requisito parcial à obtenção do título de Tecnólogo em Ciência de Dados.
+
+[145] Área de concentração: Aprendizado de Máquina e Ciência de Dados.
+
+[149] Aprovada em: ___/___/______.
+
+[155] BANCA EXAMINADORA
+
+[158] _________________________________________
+
+[159] Profa. Ma. Jessily Medeiros Quaresma (Orientadora)
+
+[160] Universidade Estadual da Paraíba (UEPB)
+
+[163] _________________________________________
+
+[164] Prof. Dr. Elias Dias Coelho Neto
+
+[165] Universidade Estadual da Paraíba (UEPB)
+
+[168] _________________________________________
+
+[169] Prof. Dr. José Wilker de Lima Silva
+
+[170] Universidade Estadual da Paraíba (UEPB)
+
+[213] Dedico este trabalho aos meus pais e a minha conjugê, que com infinito amor, paciência e abdicação, sempre apoiaram meus estudos e me deram forças para que eu pudesse alcançar os meus objetivos. Sem o incentivo e o exemplo de vocês, esta conquista não seria possível.
+
+[218] DESENVOLVIMENTO DE UM PROTÓTIPO DE UMA PLATAFORMA INTELIGENTE PARA MONITORAMENTO DE ALAGAMENTOS NA CIDADE DE JOÃO PESSOA UTILIZANDO MACHINE LEARNING: URBSENSE
+
+[220] DEVELOPMENT OF A PROTOTYPE OF AN INTELLIGENT PLATFORM FOR MONITORING FLOODING IN THE CITY OF JOÃO PESSOA USING MACHINE LEARNING: URBSENSE 
+
+[222] José Cláudio Andrade de carvalho 
+
+[223] Jessily Medeiros Quaresma2
+
+[225] RESUMO
+
+[227] Os alagamentos pluviais recorrentes no município de João Pessoa PB configuram um desafio enorme para a mobilidade urbana, a infraestrutura e a segurança física da população, sendo frequentemente agravados pelo processo de urbanização desordenada e pelas limitações do sistema de microdrenagem pluvial. Diante desse cenário, este trabalho apresenta o desenvolvimento do Urbsense, um protótipo de uma plataforma inteligente para o monitoramento e a emissão de alertas preventivos de alagamento, a metodologia envolveu a consolidação de séries temporais climatológicas obtidas junto à Agência Executiva de Gestão das Águas da Paraíba (AESA) referentes ao período de 2010 a 2024, associadas a dados geográficos tridimensionais (cartas topográficas, hidrografia e demarcação de comunidades informais) extraídos do Portal Filipeia da Prefeitura de João Pessoa, o pré-processamento dos dados abrangeu a limpeza e imputação de valores ausentes, programação de características com janelas deslizantes (rolling windows) para chuvas acumuladas e modelagem matemática do ciclo das marés estuarinas via biblioteca astronômica PyEphem. Para a classificação preditiva, treinou-se um modelo baseado no algoritmo Random Forest Classifier por meio de um pipeline unificado de transformação. Os resultados demonstram que o classificador obteve acurácia geral de 91,5% e sensibilidade (recall) de 90,63%, evidenciando alta eficácia na mitigação de falsos negativos para cenários críticos. O protótipo final foi integrado a uma interface web em Streamlit conectada a um banco de dados Firebase, viabilizando o envio automatizado de alertas por e-mail e permitindo auditorias administrativas para retreino contínuo do modelo. Conclui-se que o Urbsense constitui uma ferramenta viável de suporte à decisão para segurança da população, com potencial de replicabilidade em outras cidades com desafios similares.
+
+[229] Palavras-Chave: Aprendizado de Máquina; Alertas Inteligentes; Alagamentos Urbanos; João Pessoa.
+
+[231] ABSTRACT
+
+[233] Recurrent rainwater flooding in the municipality of João Pessoa, Paraíba, poses a significant challenge to urban mobility, infrastructure, and the physical safety of the population, often exacerbated by the disorderly urbanization process and the limitations of the micro-rainwater drainage system. Given this scenario, this paper presents the development of Urbsense, a prototype intelligent platform for monitoring and issuing preventive flood alerts the methodology involved the consolidation of climatological time series obtained from the executive agency for water management of paraiba (aesa) for the period 2010 to 2024, associated with three-dimensional geographic data (topographic quotas, hydrography and demarcation of informal communities) extracted from filipeia portal of johno pessoa city hall, data preprocessing covered the cleaning and imputation of missing values, a feature programming with sliding windows (rolling windows) for accumulated rainfall and mathematical modeling of the estuarine tidal cycle via ephem astronomical library. For predictive classification, a model based on the Random Forest Classifier algorithm was trained through a unified transformation pipeline. The results demonstrate that the classifier obtained an overall accuracy of 91.5% and sensitivity (recall) of 90.63%, demonstrating high effectiveness in mitigating false negatives for critical scenarios. The final prototype was integrated into a Streamlit web interface connected to a Firebase database, enabling automated email alerts and enabling administrative audits for continuous model retraining. It is concluded that Urbsense constitutes a viable decision support tool for population safety, with the potential for replicability in other cities with similar challenges.
+
+[235] Keywords: Machine Learning; Smart Alerts; Urban Flooding; João Pessoa.
+
+[269] LISTA DE TABELAS
+
+[271] Tabela 1 – Variáveis de entrada do modelo preditivo ................................................... 14
+
+[272] Tabela 2 – Níveis de alerta e faixas de probabilidade ................................................... 16
+
+[273] Tabela 3 – Métricas e desempenho do modelo Random Forest .................................... 19
+
+[274] Tabela 4 – Matriz de confusão do classificador ............................................................ 20
+
+[277] SUMÁRIO
+
+[292] 1 INTRODUÇÃO
+
+[294] Os alagamentos e enchentes representam um dos riscos mais severos à segurança pública, à mobilidade urbana e à infraestrutura das cidades brasileiras contemporâneas. Em contextos de urbanização acelerada e mudanças climáticas progressivas, a frequência e a intensidade desses eventos têm se intensificado, impondo desafios crescentes às administrações municipais e expondo populações vulneráveis a situações de perigo iminente (Martines et al., 2025). O município de João Pessoa, capital do estado da Paraíba, enfrenta periodicamente episódios graves de alagamento provocados por chuvas intensas, cuja gravidade é amplificada pela urbanização desordenada e pela insuficiência das redes de microdrenagem pluvial em diversas regiões da cidade (Araújo, 2024).
+
+[295] Nesse cenário, a aplicação de tecnologias baseadas em machine learning tem emergido como uma abordagem promissora para o desenvolvimento de sistemas inteligentes de monitoramento e previsão de desastres naturais. A capacidade desses algoritmos de identificar padrões espaço-temporais complexos em grandes volumes de dados meteorológicos e geoespaciais viabiliza a antecipação de situações de risco com maior precisão e antecedência do que os métodos convencionais (Refadah, 2025). Sistemas desta natureza têm o potencial de transformar a gestão de riscos urbanos, passando de uma abordagem reativa para uma postura preventiva e orientada por dados.
+
+[296] AQUI COLOCA UM PARÁGRAFO FALANDO DA IMPORTÂNCIA E FUNCIONALIDADE DE SE TER UMA PLATAFORMA INTELIGENTE PARA PREVER ESSES ACONTECIMENTOS ADVERSOS PARA GARANTIR SEGURANÇA E AÇÕES PREVENTIVAS PARA A POPULAÇÃO! – COM REFERÊNCIA!
+
+[297] Diante desse contexto, este trabalho apresenta o desenvolvimento do Urbsense, um protótipo de plataforma inteligente para monitoramento e emissão de alertas preventivos de alagamento para os bairros de João Pessoa. O sistema integra dados pluviométricos históricos e em tempo real, informações geoespaciais e modelagem astronômica das marés estuarinas, processados por um pipeline unificado de Machine Learning baseado no algoritmo Random Forest. Os resultados foram apresentados em uma interface web responsiva e interativa, com funcionalidades de alerta automatizado via e-mail e auditoria humana para o retreino contínuo do modelo.
+
+[298] O objetivo geral deste trabalho é desenvolver um protótipo de plataforma inteligente para o monitoramento e previsão de alagamentos em João Pessoa, utilizando técnicas de Machine Learning para a inferência de probabilidades de risco e o acionamento de alertas georreferenciados. Como objetivos específicos, definem-se: coletar, tratar e consolidar dados pluviométricos históricos e geoespaciais do município de João Pessoa, provenientes de fontes públicas; treinar, testar e validar modelos de machine learning ara classificação do risco de alagamento por bairro; desenvolver uma interface gráfica de usuário intuitiva, responsiva e funcional para a visualização dos dados e probabilidades de risco em tempo real; e implementar um sistema de alertas automatizados e uma estrutura de auditoria humana para o retreino contínuo e aperfeiçoamento do modelo preditivo.
+
+[320] 2 REVISÃO DE LITERATURA
+
+[322] Nos últimos anos, a aceleração das mudanças climáticas globais tem provocado alterações visíveis nos regimes hidrológicos globais, manifestando-se por meio do aumento na frequência e na intensidade de eventos climáticos extremos (Martines et al., 2025). O aquecimento global intensifica o ciclo da água na atmosfera, resultando em tempestades concentradas que desafiam os limites de saturação dos solos e superam com facilidade a capacidade de vazão dos sistemas históricos de drenagem das cidades brasileiras, esse cenário de vulnerabilidade ambiental urbana exige uma revisão aprofundada dos fatores geográficos locais e das metodologias computacionais aplicadas ao gerenciamento preventivo de desastres socioambientais.
+
+[324] 2.1 Alagamentos urbanos e enchentes em João Pessoa
+
+[326] O município de João Pessoa apresenta especificidades físicas e climatológicas que o tornam historicamente suscetível a eventos de inundação pluvial. Por estar localizada em uma faixa costeira estuarina de baixa altitude, a cidade registra elevados índices pluviométricos anuais, concentrados principalmente entre os meses de março e julho (AESA, 2023). Bairros como Cristo e Valentina Figueiredo, devido às suas respectivas cotas topográficas acidentadas e proximidade a corpos hídricos, concentram elevados índices de registros de pontos de alagamento críticos durante eventos de chuvas de média e longa duração.
+
+[328] 2.2 Machine Learning em desastres naturais
+
+[330] O uso de aprendizado de máquina tem sido amplamente documentado na literatura científica como ferramenta eficiente para a predição e mitigação de desastres naturais (Seixas e De Oliveira, 2025). Algoritmos de aprendizado supervisionado, com destaque para o Random Forest, apresentam elevada acurácia no mapeamento de áreas suscetíveis a inundações quando alimentados por séries históricas de precipitação, dados de declividade e características físicas do solo (Refadah, 2025). A nível nacional, instituições como o Centro Nacional de Monitoramento e Alertas de Desastres Naturais (CEMADEN) operam modelos computacionais e meteorológicos em escala macro para a emissão de alertas regionais (CEMADEN, 2022), no entanto, esses modelos gerais muitas vezes carecem de resolução espacial para prever ocorrências em escala de microdrenagem urbana, evidenciando a necessidade de soluções customizadas para as peculiaridades de cada bairro de João Pessoa.
+
+[331] Existem iniciativas no Brasil como sistemas de alerta de inundações do CEMADEN, eles utilizam modelos computacionais para emitir alertas numa escala muito maior, no entanto esses sistemas nem sempre entendem as especificidades de cada localidade, como João Pessoa e seus bairros (CEMADEN, 2022).
+
+[333] 2.3 Monitoramento e Sistema de Alertas
+
+[335] Sistemas de Alerta Precoce constituem tecnologias essenciais para detectar previamente emergências e mitigar danos socioeconômicos através da comunicação rápida com a população vulnerável (Coutinho et al., 2024). Plataformas integradas a dados geoespaciais e arquiteturas de sensoriamento dinâmico demonstram alta eficácia no monitoramento de bacias hidrográficas, permitindo o processamento contínuo de dados pluviais e o acionamento automatizado de alertas de emergência assim que os limiares de segurança são violados (Araújo, 2022).
+
+[337] 3 METODOLOGIA
+
+[339] O desenvolvimento do Urbsense foi estruturado em três fases principais e complementares: modelagem preditiva com Machine Learning; construção da interface do sistema; e implementação das funcionalidades de alerta. O sistema processa e consolida dados em formatos shapefile e CSV, disponibilizados em sites públicos e os integra a uma pipeline unificada de transformação e predição, a linguagem de programação utilizada em todas as etapas foi o Python, com o suporte das bibliotecas scikit-learn, pandas, numpy, matplotlib, shapely, geopandas, plotly e streamlit.
+
+[341] 3.1 Coleta e Tratamento dos Dados
+
+[343] A base de dados do Urbsense é composta por três fontes primárias complementares, selecionadas pela qualidade, cobertura temporal e relevância para a predição de alagamentos urbanos em João Pessoa.
+
+[344] A primeira fonte de dados foi a de dados geoespaciais obtidos diretamente do Portal Filipeia da Prefeitura de João Pessoa, em formato shapefile. Esses dados contemplam informações como quadras, lotes, bairros, curvas de nível, hidrografia, e demarcação de favelas e comunidades urbanas informais (Marciano et al., 2025). A integração dessas camadas geoespaciais ao modelo tem como objetivo incorporar a vulnerabilidade física e socioespacial de cada bairro ao processo de classificação de risco.
+
+[345] A segunda fonte é formada pelas séries temporais climatológicas disponibilizadas pela Agência Executiva de Gestão das Águas da Paraíba (AESA), em formato CSV. Os dados compreendem o período de 2010 a 2024, com reamostramento horário, e incluem variáveis como precipitação pluviométrica, pressão atmosférica, radiação global, temperatura do ar, umidade relativa e velocidade do vento. Para o treinamento do modelo, foram extraídas 20.000 horas correspondentes a dias de chuva e 20.000 horas correspondentes a dias secos, estratégia adotada para equilibrar as classes e evitar o fenômeno de overfitting (Rafadah, 2025).
+
+[346] O pré-processamento dos dados envolveu as seguintes etapas: conversão de caracteres decimais de vírgula para ponto e exclusão de registros com o padrão de nulo do INMET que é -999; interpolação linear com limite de três horas para preenchimento de lacunas em séries temporais contínuas; geração de variáveis de precipitação acumulada por meio do método rolling windows do pandas, nas janelas de 3 e 6 horas, fundamentais para a captura do escoamento pluvial; e cálculo da estimativa do nível de maré estuarina a partir da posição lunar, por meio da biblioteca astronômica PyEphem.
+
+[348] 3.2 Pré-processamento e modelo de Machine Learning
+
+[350] O algoritmo escolhido para a classificação preditiva foi o Random Forest Classifier, da biblioteca scikit-learn. Essa escolha se justifica pela capacidade do algoritmo de lidar com variáveis de diferentes escalas e tipos, pela robustez frente ao desbalanceamento de classes característica inerente a eventos raros como alagamentos e pela interpretabilidade dos resultados por meio da análise de importância das variáveis (Kuchunski e Paiva, 2023; Sampaio, 2024).
+
+[351] O modelo foi treinado com 150 árvores de decisão independentes, com profundidade máxima limitada a 10 níveis, configuração que equilibra a capacidade de aprendizado e a generalização do classificador, as 13 variáveis de entrada utilizadas pelo modelo podem ser observadas na tabela 1.
+
+[353] Tabela 1 - Variáveis de entrada do modelo preditivo.
+
+[354] Fonte: o autor (2026).
+
+[356] O processamento das variáveis é unificado por meio do Columntransformer, que aplica o Standardscaler às variáveis numéricas normalizando-as para média zero e desvio padrão unitário e o OneHotEncoder à variável categórica “região”, que representa os bairros de João Pessoa, esse pipeline garante consistência matemática entre as etapas de treinamento e predição, eliminando distorções decorrentes de escalas nominais distintas entre as variáveis, para o ajuste do limiar de classificação, foi realizada uma recalibração intencional do alerta de médio risco, de 25% para 15%. Essa decisão metodológica fundamenta-se no princípio de segurança de vida em que sistemas de alerta para desastres urbanos, devem considerar que o custo humano de um falso negativo, que é emitir que não haverá alagamento quando ele de fato ocorrer é, drasticamente superior ao de um falso positivo (Carneiro et al., 2022). O ajuste resultou em um recall de 90,63%, valor considerado satisfatório para o contexto de aplicação.
+
+[358] 3.3 Regras climatológicas de alagamento por região
+
+[360] A probabilidade de alagamento é calculada de forma específica para cada região de João Pessoa, com base no alinhamento de limiares históricos e nas particularidades geofísicas de cada bairro. Três grupos de regras foram definidos para o sistema:
+
+[361] O primeiro grupo abrange os bairros influenciados pela maré estuarina. Nesses locais, quando a maré simulada está em patamar alto, a probabilidade de represamento do escoamento pluvial aumenta drasticamente, exigindo volumes de chuva acumulada muito menores para que o sistema sinalize risco elevado de alagamento. Bairros como Bessa, Manaíra e Cabo Branco, situados em cotas topográficas baixas e próximos ao litoral, enquadram-se nessa categoria;
+
+[362] O segundo grupo contempla bairros críticos por relevo ou impermeabilização elevada, como Cristo Redentor e Valentina Figueiredo. Nesses locais, a sensibilidade do sistema é acionada por chuvas curtas e intensas, em razão de depressões geográficas naturais que favorecem o acúmulo de água; e
+
+[363] O terceiro grupo define os fatores dimensionais de escalonamento da probabilidade final que seria a distância ao corpo hídrico mais próximo com aumento de risco inversamente proporcional à distância, a altitude média do bairro com risco crescente em áreas de menor cota topográfica e a presença de comunidades informais no entorno com agravamento em áreas com menor cobertura de infraestrutura de microdrenagem.
+
+[365] 3.4 Predição em Tempo Real
+
+[367] O modelo preditivo é integrado a uma interface web desenvolvida em Streamlit com Python, para cada ciclo de predição, o sistema consulta a API Open-meteo a cada 10 minutos, coletando os dados climáticos atuais para as coordenadas de João Pessoa. As variáveis de chuva acumulada de 3 e 6 horas são calculadas por meio do método rolling windows do pandas, aplicado sobre o vetor horário fornecido pela API.
+
+[368] A cada execução do pipeline de predição, o modelo recebe o vetor de features atualizado para cada bairro e retorna dois valores de probabilidade classe 0 que seria sem alagamento e classe 1 com alagamento para cada uma das próximas 24 horas previstas. O nível astronômico da maré é calculado individualmente para cada hora futura com base na posição lunar, por meio da biblioteca PyEphem. A velocidade do vento é convertida de km/h unidade fornecida pela API para m/s, por meio da divisão pela constante 3,6.
+
+[370] 3.5 Níveis de Alerta
+
+[372] Os resultados das predições são traduzidos em níveis de alerta, definidos com base nas faixas de probabilidade do classificador, como visto na tabela 2.
+
+[374] Tabela 2 – Níveis de alerta e faixas de probabilidade.
+
+[376] Fonte: o autor (2026).
+
+[378] Cada nível de alerta aciona um comportamento distinto no sistema, enquanto o nível baixo não gera notificação automática, os níveis médio, alto e crítico disparam alertas por e-mail para os usuários cadastrados que selecionaram aquele bairro em suas preferências de monitoramento.
+
+[380] 3.6 Auditoria humana e retreinamento
+
+[382] Para garantir que o modelo aprenda continuamente com dados reais, o UrbSense implementa uma estrutura de auditoria humana, o sistema monitora passivamente as leituras climáticas armazenadas no Firebase e, sempre que a chuva acumulada excede um limiar pré-definido, gera automaticamente um registro de evento no banco de dados. Administradores credenciados serão então notificados para analisar o evento e confirmar ou recusar a ocorrência real de alagamento.
+
+[383] Quando o número mínimo de cinco eventos confirmados é alcançado, o administrador pode executar a função de retreinamento disponível na interface. O pipeline de retreinamento adota duas salvaguardas para proteger a integridade dos dados, a divisão treino/teste é efetuada antes de qualquer operação de duplicação, e os dados reais e sintéticos são segregados independentemente, prevenindo vazamento de dados entre os conjuntos de avaliação.
+
+[385] 3.7 Interface do sistema
+
+[387] A interface do Urbsense foi desenvolvida em Streamlit com integração de HTML e CSS customizados para proporcionar um visual mais elegante e amigável ao usuário, a aplicação é organizada em abas e uma barra de navegação principal, cada uma expondo uma visão distinta dos dados disponíveis.
+
+[388] O Mapa de Risco, desenvolvido com a biblioteca Plotly, apresentou um mapa interativo dos bairros de João Pessoa, com pontos coloridos de acordo com o nível de risco atual calculado pelo modelo, os cartões de métricas exibem, em tempo real, os valores de temperatura, umidade, velocidade do vento e nível de maré. A Predição Temporal apresentou um gráfico de linhas com a curva de probabilidade de alagamento para as próximas 24 horas de um bairro selecionado, com sobreposição da oscilação da maré no eixo secundário permitindo ao usuário visualizar diretamente a correlação entre a subida da maré, o acúmulo de chuva e o aumento do risco de alagamento. A Central de Alertas permite que usuários se cadastrem para receber notificações automáticas por e-mail para os bairros e níveis de risco de sua escolha (Araújo, 2022).
+
+[390] 4 RESULTADOS E DISCUSSÕES
+
+[392] Esta seção apresenta e discute os resultados obtidos pelo UrbSense, organizados em três subseções, a análise exploratória do dataset histórico utilizado para o treinamento do modelo, a avaliação do desempenho do classificador Random Forest e a análise da importância das variáveis preditoras.
+
+[394] 4.1 Análise do Dataset Histórico
+
+[396] O conjunto de dados históricos construído a partir das séries temporais da AESA compreende aproximadamente 520.000 registros horários, cobrindo o período de 2010 a 2024 um total de 14 anos de monitoramento contínuo, após o processo de balanceamento e filtragem, a proporção de horas com risco de alagamento corresponde a 2,33% do total de registros, proporção que reflete com fidelidade a natureza episódica dos eventos de inundação urbana em João Pessoa (Martines et al., 2025).
+
+[397] A análise geoespacial revelou que os bairros com maior índice histórico de ocorrências de alagamento são Bessa, Manaíra e Cabo Branco, em razão da combinação de baixa altitude média e proximidade ao nível do mar, fatores que potencializam o represamento das galerias pluviais durante períodos de maré alta. Em contrapartida, bairros localizados em cotas topográficas mais elevadas, como Mangabeira e Bancários, apresentam índices de ocorrência significativamente menores, mesmo em eventos de precipitação intensa.
+
+[398] A análise temporal dos dados revelou concentração de eventos de alto risco nos meses de março a julho, coincidindo com o período chuvoso característico do litoral paraibano. A correlação entre precipitação acumulada nas janelas de 3 e 6 horas e a ocorrência de alagamento mostrou-se estatisticamente significativa, corroborando a escolha dessas variáveis como features centrais do modelo preditivo.
+
+[400] 4.2 Avaliação do Modelo Random Forest
+
+[402] O classificador Random Forest foi avaliado sobre o conjunto de teste, composto por 20% dos dados históricos separados previamente ao balanceamento. As métricas de desempenho obtidas estão consolidadas na tabela 3.
+
+[405] Tabela 3 – Métricas de desempenho do modelo Random Forest
+
+[406] Fonte: o autor (2026).
+
+[408] A acurácia geral de 91,05% indica que o modelo acerta corretamente a classificação com ou sem alagamento em mais de nove a cada dez registros avaliados, o recall de 90,63% é o indicador de maior relevância para o contexto de aplicação, ele expressa a proporção de eventos reais de alagamento que o sistema consegue detectar corretamente, minimizando os falsos negativos como destaca Carneiro et al. (2022), em sistemas de alerta para desastres naturais, a prioridade deve ser sempre a maximização do recall, ainda que ao custo de uma menor precisão.
+
+[409] A precisão de 19,47% reflete o desbalanceamento natural das classes eventos de alagamento representam apenas 2,33% do total de registros e é esperada em classificadores calibrados para maximizar a sensibilidade, essa característica implica que, para cada alarme real de alagamento detectado, o sistema pode emitir um número proporcionalmente maior de falsos positivos, o que é compreensível no contexto de segurança pública, onde alertas desnecessários são preferíveis a omissões.
+
+[410] A matriz de confusão evidencia que, dos 2.422 eventos reais de alagamento presentes no conjunto de teste, o modelo identificou corretamente 2.195, gerando apenas 227 falsos negativos uma taxa de omissão de aproximadamente 9,4% Dos 101.578 registros sem alagamento, 92.497 foram classificados corretamente como negativos (verdadeiros negativos), enquanto 9.081 foram sinalizados incorretamente como positivos (falsos positivos).
+
+[412] Tabela 4 – Matriz de Confusão do classificador.
+
+[413] Fonte: o autor (2026).
+
+[415] Esses resultados são compatíveis com os relatados por estudos similares na literatura científica. Refadah (2025), em revisão abrangente sobre modelos de previsão de inundações com Machine Learning, aponta acurácias médias entre 85% e 95% para classificadores baseados em Random Forest, com recalls superiores a 85% quando os modelos são calibrados para ambientes urbanos, os resultados do UrbSense se comportaram positivamente nesse espectro, demonstrando a adequação da abordagem metodológica adotada.
+
+[417] 4.3 Importância das variáveis preditoras
+
+[419] A análise da importância das variáveis do Random Forest revelou que as três features com maior peso para as predições são: a chuva acumulada nas últimas 6 horas (chuva_6h); a chuva acumulada nas últimas 3 horas (chuva_3h); e o nível de maré (nivel_mare), nessa ordem, esse resultado é consistente com os achados nos estudos revisados para construção desse trabalho, a precipitação acumulada em janelas de curto e médio prazo é o principal gatilho dos eventos de escoamento pluvial, enquanto o nível da maré constitui o fator amplificador determinante para os bairros litorâneos de João Pessoa (Da Costa et al., 2024).
+
+[420] Variáveis como altitude média do bairro e distância ao corpo hídrico mais próximo também apresentaram contribuições relevantes, confirmando a importância da integração dos dados geoespaciais ao modelo. A identificação do bairro (região), codificada via OneHotEncoder, contribuiu para que o classificador aprendesse padrões de resposta hidrológica específicos para cada localidade, aumentando a granularidade e a precisão das predições.
+
+[423] 5 CONCLUSÃO
+
+[425] O desenvolvimento do protótipo do UrbSense, uma plataforma inteligente para monitoramento e emissão de alertas preventivos de alagamento para os bairros de João Pessoa, foi construído a partir da integração de dados climatológicos históricos, informações geoespaciais e modelagem astronômica das marés, processados por um pipeline unificado de Machine Learning baseado no algoritmo Random Forest Classifier. O modelo de Machine Learning obteve confirmação significativa de sua eficiência no treinamento por meio da acurácia e recall. Indicando que o sistema pode prever possíveis alagamentos e enchentes de forma satisfatória, para evitar danos e riscos a população de João Pessoa. 
+
+[426] Contudo, vale destacar como limitação dessa pesquisa, a dificuldade para entender como o Random forest funciona e adquirir dados úteis para agregar às predições, onde ao início foram utilizados dados sintéticos para o treinamento inicial do modelo. Para a continuidade e evolução do protótipo, é sugerido a implementação do sistema como aplicativo para celular, com novas funcionalidades, modelo de aprendizado profundo e nova interface.
+
+[429] REFERÊNCIAS
+
+[431] ARAUJO, Vinicius. Modelo baseado em dados para predição de inundação em bacia urbana de Campinas visando a construção de um sistema de alerta antecipado. 2022. Tese de Doutorado. [sn].
+
+[433] MARCIANO, Alexandre Germano et al. USO DA SIMULAÇÃO HIDRODINÂMICA COMO FERRAMENTA PARA UM SISTEMA DE MONITORAMENTO E ALERTA DE INUNDAÇÃO. Caderno de Geografia, v. 35, n. 82, p. 776-776, 2025.
+
+[435] SAMPAIO, Francisco Monte Alverne de Sales. Suscetibilidade a escorregamentos na bacia hidrográfica do médio/alto Rio Taquari-Antas, RS: utilização de técnicas de machine learning. 2024.
+
+[437] GOMES, Pedro; CARDOSO, Tiago. Utilização de IA para previsão de desastres naturais em Portugal. Gabinete de Estratégia e Estudos, Ministério da Economia, 2024.
+
+[439] CARNEIRO, Lucas L.; VIEIRA, Ed Wilson R.; CAMINHAS, Walmir M. Metodologia para Avaliação do Impacto de Eventos (Epidemias e Desastres) por Machine Learning: Estudo de caso da Barragem de Fundão. In: Congresso Brasileiro de Automática-CBA. 2022.
+
+[441] DA COSTA, Alexsander Souza et al. Algoritmo de machine learning para mapeamento das chuvas extremas em uma Região do Nordeste Brasileiro. Revista Brasileira de Climatologia, v. 34, p. 288-305, 2024.
+
+[443] KUCHINSKI, Vinícius; PAIVA, Rodrigo Cauduro Dias de. Análise comparativa de modelos de aprendizado de máquina para mapeamento de inundações. Simpósio Brasileiro de Recursos Hídricos (25.: 2023: Aracaju). Anais [recurso eletrônico]. Porto Alegre: ABRHidro, 2023, 2023.
+
+[445] COUTINHO, Renato Salvador et al. Extração de conhecimento em bases de dados por meio da aplicação de Machine Learning: um modelo de Sistema de Alerta Precoce (EWS) para crises financeiras. 2024.
+
+[447] MARTINES, Marcos Roberto et al. Alagamentos e inundações urbanas e mudanças climáticas: desenvolvimento de um modelo de previsão potencial para cidades brasileiras. ARACÊ, v. 7, n. 7, p. 40969-40981, 2025.
+
+[449] DE AZEVEDO SILVA, Vinícius et al. Aplicação de machine learning e deep learning para modelagem de uma bacia hidrográfica. Paranoá, v. 16, n. 34, p. 1-21, 2023.
+
+[451] SEIXAS, Lucas; DE OLIVEIRA, Marcus Rogerio. ALGORITIMOS CONTRA A FÚRIA DA NATUREZA: A Inteligência Artificial no Combate a Desastres Naturais. Revista Interface Tecnológica, v. 22, n. 1, p. 125-134, 2025.
+
+[453] GOMES, Pedro; CARDOSO, Tiago. Utilização de IA para previsão de desastres naturais em Portugal. Gabinete de Estratégia e Estudos, Ministério da Economia, 2024.
+
+[455] RAFAEL, Clélio Rodrigo Paiva et al. O PAPEL DA IA E DA CIÊNCIA DE DADOS NA PREVENÇÃO E RESPOSTA A DESASTRES SOCIOAMBIENTAIS.
+
+[457] REFADAH, Samyah Salem. Development in flood forecasting: A comprehensive review of complex and machine learning models. Physics and Chemistry of the Earth, Parts A/B/C, v. 139, p. 103975, 2025.
+
+[459] ARAÚJO, Renato Régis; ANJOS, Kainara Lira dos; PEREZ, Letícia Palazzi; SALES, Andréa Leandra Porto. VULNERABILIDADE, EXPOSIÇÃO E RISCO CLIMÁTICO EM JOÃO PESSOA, PARAÍBA, BRASIL. Revista Cidades, Brasil, v. 16, n. 26, p. 38–59, 2024. DOI: 10.36661/2448-1092.2024v16n26.14189. Disponível em: https://periodicos.uffs.edu.br/index.php/cidades/article/view/14189. Acesso em: 25 jul. 2026.
+

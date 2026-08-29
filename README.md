@@ -1,264 +1,195 @@
-# ⛈️ Urbsense — Sistema de Previsão de Alagamentos para João Pessoa/PB
+# ⛈️ Urbsense — Sistema Inteligente de Previsão de Alagamentos
 
-> **Sistema inteligente de monitoramento e previsão de alagamentos urbanos com IA, nowcasting meteorológico e alertas automáticos por e-mail.**
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11%2B-blue.svg?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.11+"/>
+  <img src="https://img.shields.io/badge/Streamlit-1.40%2B-FF4B4B.svg?style=for-the-badge&logo=streamlit&logoColor=white" alt="Streamlit"/>
+  <img src="https://img.shields.io/badge/Scikit--Learn-1.4%2B-F7931E.svg?style=for-the-badge&logo=scikit-learn&logoColor=white" alt="Scikit-Learn"/>
+  <img src="https://img.shields.io/badge/Plotly-5.18%2B-3F4F75.svg?style=for-the-badge&logo=plotly&logoColor=white" alt="Plotly"/>
+  <img src="https://img.shields.io/badge/Firebase-Realtime%20DB-FFA611.svg?style=for-the-badge&logo=firebase&logoColor=white" alt="Firebase"/>
+</p>
+
+> **Plataforma web avançada de monitoramento preditivo, nowcasting meteorológico e disparo de alertas automáticos para mitigação de riscos de alagamentos em João Pessoa/PB.**
 
 ---
 
 ## 🗺️ Visão Geral
 
-O **Urbsense** é uma plataforma web desenvolvida em Python + Streamlit que combina:
+O **Urbsense** é uma solução de inteligência climática e urbana desenvolvida em **Python + Streamlit**, projetada para antecipar eventos de cheia e retenção hídrica em áreas de alta vulnerabilidade topográfica e estuarina em João Pessoa. 
 
-- **Machine Learning** (Random Forest) treinado com dados históricos e geoespaciais reais de João Pessoa
-- **Dados meteorológicos em tempo real** via API Open-Meteo
-- **Simulação física de marés estuarinas** (ciclo semi-diurno de 12,42h + ciclo lunar de 14,77 dias)
-- **Sistema de alertas por e-mail** com gerenciamento de assinantes e auditoria humana dos resultados
-
-O sistema monitora **13 regiões críticas** da cidade, classificando o risco de alagamento em 4 níveis:
-
-| Nível | Limiar | Cor |
-|-------|--------|-----|
-| 🟢 Baixo Risco | < 15% | Verde |
-| 🟡 Médio Risco | 15% – 40% | Amarelo |
-| 🟠 Alto Risco | 40% – 70% | Laranja |
-| 🔴 Risco Crítico | ≥ 70% | Vermelho |
-
-> **Nota:** O limiar de alerta foi calibrado intencionalmente em 15% (em vez dos tradicionais 25%) para garantir que ~90% dos alagamentos reais sejam capturados, priorizando a segurança sobre os falsos positivos.
+### Principais Pilares do Sistema:
+1. **Inteligência Artificial (Machine Learning):** Pipeline supervisionado (`RandomForestClassifier`) calibrado com features meteorológicas, geoespaciais e hidrodinâmicas locais.
+2. **Nowcasting Meteorológico (24h):** Integração horária contínua com a API Open-Meteo (temperatura, umidade, velocidade do vento, pressão barométrica e precipitação acumulada em 1h, 3h e 6h).
+3. **Modelagem Harmônica de Marés Estuarinas:** Simulação física contínua do ciclo semi-diurno (12,42h) integrado ao ciclo sinódico lunar (sizígia e quadratura com biblioteca `ephem`).
+4. **Central de Alertas & Notificações:** Sistema automatizado de mensageria SMTP com templates HTML responsivos por bairro e nível de criticidade.
+5. **Hub de IA & Auditoria Ativa:** Registro automático de eventos de chuva forte no Firebase RTDB, auditoria manual (humana) e retreinamento contínuo do modelo com ponderação de dados reais.
 
 ---
 
-## 🏙️ Regiões Monitoradas (13 bairros)
+## 🏙️ Matriz de Risco e Regiões Monitoradas (13 Bairros)
 
-| Bairro | Vulnerabilidade Principal |
-|--------|--------------------------|
-| **Altiplano** | Escoamento pluvial descendo da encosta + maré alta |
-| **Bessa** | Refluxo da maré alta no Canal do Bessa |
-| **Cristo** | Ponto baixo no viaduto da BR-230 — chuvas rápidas e intensas |
-| **Bancários** | Saturação do asfalto por deficiência de microdrenagem |
-| **Centro/Varadouro** | Região histórica baixa próxima ao Rio Sanhauá |
-| **Mangabeira** | Maior bairro de JP — baixadas e asfalto impermeável |
-| **Bairro das Indústrias** | Região baixa cortada por córregos e rio Mumbaba |
-| **Cabo Branco** | Orla + encosta — represamento pela maré alta |
-| **Torre** | Baixada junto ao canal Beira Rio |
-| **Geisel** | Cruzamento de avenidas em baixada natural |
-| **Manaíra** | Litoral baixo sensível a maré alta moderada |
-| **Valentina** | Próximo ao Rio Gramame e comunidades |
-| **Cruz das Armas** | 0,45 km do Rio Sanhauá — fortemente influenciado pela maré |
+O sistema classifica o risco probabilístico de alagamento em 4 níveis operacionais:
+
+| Nível de Risco | Faixa de Probabilidade | Ação Recomendada | Indicador Visual |
+| :--- | :---: | :--- | :---: |
+| 🟢 **Baixo Risco** | `< 15%` | Tráfego normal e escoamento desimpedido | `#10b981` |
+| 🟡 **Médio Risco** | `15% – 40%` | Atenção em pontos baixos e calçadas rebaixadas | `#f59e0b` |
+| 🟠 **Alto Risco** | `40% – 70%` | Risco de retenção hídrica; evitar vias vulneráveis | `#f97316` |
+| 🔴 **Risco Crítico** | `≥ 70%` | Alerta de emergência; risco iminente de inundação | `#ef4444` |
+
+### Bairros Mapeados e Fatores de Vulnerabilidade
+
+| Bairro | Altitude Média | Dist. Rio (km) | Dist. Comunidades (km) | Vulnerabilidade Crítica |
+| :--- | :---: | :---: | :---: | :--- |
+| **Altiplano** | 42.0 m | 2.10 km | 0.85 km | Escoamento superficial vindo da encosta somado à maré alta |
+| **Bessa** | 3.5 m | 0.80 km | 1.20 km | Refluxo e represamento da maré no Canal do Bessa |
+| **Cristo** | 28.0 m | 1.50 km | 0.60 km | Ponto baixo crítico no viaduto da BR-230 durante chuvas intensas |
+| **Bancários** | 35.0 m | 1.90 km | 0.70 km | Saturação de vias por deficiência de microdrenagem |
+| **Centro/Varadouro** | 5.0 m | 0.35 km | 0.40 km | Cota topográfica muito baixa próxima à calha do Rio Sanhauá |
+| **Mangabeira** | 45.0 m | 2.80 km | 0.90 km | Grande densidade urbana, baixadas naturais e alta impermeabilização |
+| **Bairro das Indústrias** | 12.0 m | 0.60 km | 0.50 km | Vales urbanos cortados por córregos e bacia do Rio Mumbaba |
+| **Cabo Branco** | 4.0 m | 1.40 km | 1.10 km | Faixa litorânea baixa com retenção por maré alta |
+| **Torre** | 18.0 m | 0.75 km | 0.65 km | Baixada lindeira ao canal da Av. Beira Rio |
+| **Geisel** | 32.0 m | 1.70 km | 0.80 km | Cruzamentos viários situados em fundos de vale |
+| **Manaíra** | 3.8 m | 0.95 km | 1.05 km | Litoral rebaixado com suscetibilidade a marés de sizígia |
+| **Valentina** | 38.0 m | 1.20 km | 0.45 km | Proximidade à bacia do Rio Gramame e encostas habitadas |
+| **Cruz das Armas** | 15.0 m | 0.45 km | 0.55 km | Bairro de baixada fortemente influenciado pelo refluxo do Sanhauá |
 
 ---
 
-## ⚙️ Como Funciona
-
-### Fluxo de Dados
+## 🧠 Arquitetura do Modelo de Machine Learning
 
 ```
-API Open-Meteo (temperatura, umidade, vento, pressão, chuva 1h/3h/6h)
-        +
-Modelo Físico de Maré (seno semi-diurno + ciclo lunar)
-        +
-Feições Geoespaciais (altitude, distância ao rio, distância à favela)
-        ↓
-Pipeline ML (StandardScaler + OneHotEncoder + RandomForestClassifier)
-        ↓
-Probabilidade de Alagamento (0–100%) por região
+  ┌─────────────────────────┐     ┌────────────────────────┐     ┌─────────────────────────┐
+  │  Variáveis Meteorológicas│     │  Física Hidrodinâmica  │     │ Feições Geoespaciais JP │
+  │  (Temp, Umid, Vento,    │  +  │  (Nível da Maré,       │  +  │ (Altitude, Dist. Rios,  │
+  │   Pressão, Chuva 1/3/6h)│     │   Fase Lunar Sizígia)  │     │  Dist. Vulnerabilidade) │
+  └────────────┬────────────┘     └───────────┬────────────┘     └────────────┬────────────┘
+               │                              │                               │
+               └──────────────────────────────┼───────────────────────────────┘
+                                              ▼
+                        ┌───────────────────────────────────────────┐
+                        │ Pipeline Scikit-Learn:                    │
+                        │ - ColumnTransformer                       │
+                        │ - StandardScaler (variáveis contínuas)    │
+                        │ - OneHotEncoder (codificação das regiões) │
+                        │ - RandomForestClassifier (n=150, depth=10)│
+                        └─────────────────────┬─────────────────────┘
+                                              ▼
+                        ┌───────────────────────────────────────────┐
+                        │   Probabilidade de Alagamento (0–100%)    │
+                        │   + Diagnóstico de Risco por Bairro       │
+                        └───────────────────────────────────────────┘
 ```
 
-### Modelo de Machine Learning
-
-- **Algoritmo:** `RandomForestClassifier` com `n_estimators=150`, `max_depth=10`, `class_weight='balanced'`
-- **Preprocessamento:** `ColumnTransformer` com `StandardScaler` (numérico) + `OneHotEncoder` (região)
-- **Features de entrada (11):**
-  - `temperatura`, `umidade`, `velocidade_vento`, `pressao_atmosferica`
-  - `nivel_mare`, `chuva_1h`, `chuva_3h`, `chuva_6h`
-  - `dist_rio_km`, `dist_favela_km`, `altitude_m`, `regiao`
-- **Dados de treino:** ~15.600 amostras sintéticas geradas com regras físicas locais por bairro
-
-### Métricas de Desempenho Atuais
-
-| Métrica | Valor | Significado |
-|---------|-------|-------------|
-| **Acurácia** | 94,25% | Porcentagem de previsões corretas no conjunto de teste |
-| **Recall (Sensibilidade)** | 89,31% | Percentual de alagamentos reais detectados |
-| **Especificidade** | 94,60% | Acerto em dias sem alagamento |
-| **Precisão** | 53,99% | Quando o modelo alerta, a chance real de alagamento |
+### Desempenho do Modelo Calibrado:
+- **Acurácia Global:** `~94,25%`
+- **Recall (Sensibilidade aos Alagamentos):** `~89,31%` *(Prioridade de segurança pública: minimização estrita de falsos negativos)*
+- **Especificidade:** `~94,60%`
+- **Técnica de Retreinamento:** Balanceamento adaptativo de classes (`class_weight='balanced'`) e integração de dados reais auditados com peso amostral ampliado.
 
 ---
 
-## 🔑 Funcionalidades Implementadas
-
-### 📊 Painel de Monitoramento & Risco
-- Mapa interativo de risco com marcadores coloridos por nível (Plotly + Mapbox)
-- Card de previsão detalhada para o bairro selecionado
-- Tabela meteorológica em tempo real com status de todos os 13 bairros
-- Tabela dos últimos eventos de chuva registrados no Firebase
-
-### 📈 Nowcasting (Próximas 24h)
-- Gráfico de área interativo com probabilidade de alagamento hora a hora
-- Curva de maré sobreposta (eixo secundário)
-- Identificação automática da hora de pico de risco (marcador estrela)
-- Bandas de fundo coloridas por nível de risco (Baixo / Médio / Alto / Crítico)
-- Tabela horária expansível com chuva, maré e risco percentual
-
-### 📧 Central de Alertas por E-mail
-- Cadastro de assinantes com escolha de bairros e nível mínimo para alerta
-- Templates HTML premium responsivos com dados meteorológicos e recomendações
-- Mockup de caixa de entrada para pré-visualização do e-mail
-- Painel administrativo com: busca, edição, exclusão de assinantes e exportação CSV
-- Disparo de alertas de teste por assinante
-
-### 🧠 Confiabilidade da IA
-- Exibição de acurácia, recall, especificidade e precisão
-- Matriz de confusão do conjunto de teste
-- Explicação contextualizada das métricas para alertas de emergência
-
-### 🔬 Hub de IA (Admin)
-- Visualização de eventos de chuva detectados automaticamente (chuva > 2mm)
-- Auditoria manual de eventos: confirmação se alagamento ocorreu de fato
-- **Retreinamento do modelo** com dados reais auditados (mescla com dados sintéticos)
-- Ponderação inteligente dos dados reais (até 10× no treino, sem duplicação no teste)
-- Histórico de eventos auditados
-
-### 🔐 Autenticação
-- Login diferenciado por papel: `admin` e `user`
-- Cadastro com verificação por código de 6 dígitos enviado por e-mail
-- Modo demonstração (exibe o código em tela se o SMTP não estiver configurado)
-- Senhas armazenadas como hash SHA-256
-- Login automático após verificação do código de cadastro
-- Notificações visuais flutuantes (`st.toast`)
-
----
-
-## 📁 Estrutura do Projeto
+## 📂 Estrutura do Repositório
 
 ```
 urbsense/
+├── .streamlit/
+│   ├── config.toml               # Configurações do servidor Streamlit
+│   └── secrets.toml              # ⚠️ Credenciais locais (ignorado no git)
+├── data/
+│   ├── historical_flood_data.csv # Base de dados histórica sintética
+│   └── subscribers.json          # Fallback local de assinantes
+├── models/
+│   ├── flood_model.pkl           # Pipeline treinado (joblib)
+│   └── model_metrics.json        # Métricas estatísticas de avaliação
+├── shapefiles/                   # Dados vetoriais e polígonos de João Pessoa
 ├── src/
 │   └── urbsense/
-│       ├── app.py                # Aplicação principal Streamlit
-│       ├── train_model.py        # Pipeline de treino do modelo ML
-│       ├── data_generation.py    # Geração dos dados históricos sintéticos
-│       └── utils_geo.py          # Features geoespaciais pré-calculadas por bairro
-├── models/
-│   └── model_metrics.json        # Métricas do modelo em JSON
-├── data/
-│   └── historical_flood_data.csv # Dataset sintético de treino (gerado pelo código)
-├── tests/                        # Testes unitários
-├── .streamlit/
-│   └── secrets.toml              # ⚠️ NÃO commitado — credenciais locais
-├── pyproject.toml                # Dependências do projeto (Poetry)
-├── poetry.lock                   # Lock file das dependências
+│       ├── __init__.py
+│       ├── app.py                # Núcleo da interface Streamlit e fluxos
+│       ├── data_generation.py    # Geração física de dados sintéticos
+│       ├── train_model.py        # Treinamento e avaliação da IA
+│       └── utils_geo.py          # Topologia e distâncias geográficas
+├── pyproject.toml                # Configuração do projeto (Poetry/Pip)
+├── requirements.txt              # Dependências compiladas para Deploy na Nuvem
+├── streamlit_app.py              # Ponto de entrada padrão para a Nuvem
 └── README.md
 ```
 
 ---
 
-## 🚀 Como Executar
+## 🚀 Instalação e Execução Local
 
-### Pré-requisitos
-- Python 3.11+
-- [Poetry](https://python-poetry.org/) para gerenciamento de dependências
+### 1. Pré-requisitos
+- **Python 3.11** ou superior instalado.
+- Ambiente virtual (`venv` ou `poetry`).
 
-### Instalação
+### 2. Clonagem e Configuração do Ambiente
 
 ```bash
-# 1. Clone o repositório
-git clone <url-do-repositorio>
+# Clone o repositório
+git clone https://github.com/seu-usuario/urbsense.git
 cd urbsense
 
-# 2. Instale as dependências
-poetry install
+# Crie e ative o ambiente virtual
+python -m venv .venv
 
-# 3. Configure as credenciais (copie e preencha)
-cp .streamlit/secrets.toml.example .streamlit/secrets.toml
+# No Windows (PowerShell):
+.venv\Scripts\Activate.ps1
+
+# No Linux/macOS:
+source .venv/bin/activate
+
+# Instale as dependências
+pip install -r requirements.txt
 ```
 
-### Configuração do `.streamlit/secrets.toml`
+### 3. Configuração das Chaves (`.streamlit/secrets.toml`)
+
+Crie o arquivo `.streamlit/secrets.toml` na raiz do projeto com o seguinte modelo:
 
 ```toml
-# Firebase Realtime Database
-FIREBASE_DB_URL = "https://seu-projeto.firebaseio.com/"
+# --- Administrador do Sistema ---
+ADMIN_EMAIL = "admin@urbsense.com"
+ADMIN_PASSWORD = "sua_senha_admin_aqui"
 
-# Administrador do sistema
-ADMIN_EMAIL    = "admin@seudominio.com"
-ADMIN_PASSWORD = "senha-segura"
+# --- Firebase Realtime Database ---
+FIREBASE_DB_URL = "https://seu-projeto-default-rtdb.firebaseio.com/"
+FIREBASE_SECRET = "seu_database_secret_aqui"
 
-# SMTP para envio de e-mails (opcional — modo demo sem isso)
+# --- Servidor SMTP de E-mail (Opcional - Modo Demo disponível) ---
 EMAIL_SMTP_HOST = "smtp.gmail.com"
 EMAIL_SMTP_PORT = 465
-EMAIL_SMTP_USER = "seuemail@gmail.com"
-EMAIL_SMTP_PASS = "sua-senha-de-app"
+EMAIL_SMTP_USER = "seu_email@gmail.com"
+EMAIL_SMTP_PASS = "sua_senha_de_app_16_digitos"
 ```
 
-### Execução
+### 4. Treinamento do Modelo e Inicialização
 
 ```bash
-# Gere o dataset sintético de treino
-poetry run python src/urbsense/data_generation.py
+# 1. Gerar dados sintéticos baseados nas regras físicas (se necessário)
+python src/urbsense/data_generation.py
 
-# Treine o modelo (necessário na primeira execução)
-poetry run python src/urbsense/train_model.py
+# 2. Treinar e salvar o pipeline da IA
+python src/urbsense/train_model.py
 
-# Execute a aplicação
-poetry run streamlit run src/urbsense/app.py
+# 3. Executar o dashboard
+streamlit run streamlit_app.py
 ```
 
----
-
-## 🌊 Modelagem de Maré
-
-A função `estimate_joao_pessoa_tide()` implementa um modelo harmônico físico simplificado:
-
-```
-nível = 1,3 + amplitude × sin(2π × t / 12,42)
-```
-
-Onde:
-- **1,3 m** → nível médio da maré no estuário de João Pessoa
-- **amplitude** → varia entre 1,2 m e 1,6 m conforme o ciclo de sizígia/quadratura (14,77 dias)
-- **12,42 h** → período do ciclo semi-diurno lunar
-- Resultado clipado entre **0,0 m** e **2,8 m**
-
-Esta simulação é essencial porque a maré alta pode **impedir o escoamento pluvial para o mar**, agravando alagamentos nas regiões estuarinas (Bessa, Cruz das Armas, Centro/Varadouro, Cabo Branco).
+O aplicativo estará acessível em `http://localhost:8501`.
 
 ---
 
-## 📦 Tecnologias Utilizadas
+## 🛡️ Segurança e Privacidade
 
-| Tecnologia | Uso |
-|------------|-----|
-| **Streamlit** | Framework da interface web |
-| **Scikit-learn** | Pipeline de ML (Random Forest) |
-| **Pandas / NumPy** | Manipulação e processamento de dados |
-| **Plotly** | Mapa interativo e gráficos de nowcasting |
-| **Geopandas / Shapely** | Processamento de dados geoespaciais (shapefiles) |
-| **Firebase Realtime DB** | Persistência de usuários, assinantes e eventos de chuva |
-| **Open-Meteo API** | Dados meteorológicos em tempo real (gratuita) |
-| **smtplib** | Envio de e-mails (biblioteca nativa Python) |
-| **Joblib** | Serialização do pipeline de ML |
-| **Poetry** | Gerenciamento de dependências |
+- **Zero Credenciais Expostas:** Nenhuma senha, token de API ou e-mail institucional está fixado no código-fonte.
+- **Autenticação Segura:** Senhas criptografadas com hash SHA-256 e salting lógico.
+- **Isolamento de Segredos:** Arquivos `.streamlit/secrets.toml`, `.env` e bancos locais (`users.json`, `subscribers.json`) protegidos via `.gitignore`.
+- **Prevenção de Data Leakage:** Separação estratificada rigorosa entre conjuntos de treino e teste durante o retreinamento com eventos auditados.
 
 ---
 
-## 📝 Histórico de Versões
-
-| Versão | Data | Principais Mudanças |
-|--------|------|---------------------|
-| **v1.0** | Mai/2026 | MVP: previsão para 7 bairros, modelo inicial, mapa de risco básico |
-| **v1.1** | Mai/2026 | Alertas via WhatsApp (Twilio), simulador manual de cenários |
-| **v1.2** | Mai/2026 | +3 bairros (Cabo Branco, Torre, Geisel), integração de shapefiles geoespaciais, nowcasting 24h, correção de fuso horário para deploy em nuvem |
-| **v1.3** | Jun/2026 | Tabela meteorológica geral de todos os bairros, migração de alertas para SMS com código de verificação |
-| **v1.4** | Jun/2026 | Tela de login repaginada (SaaS Style + glassmorphism), verificação de e-mail com código, controle de acesso admin vs. usuário |
-| **v1.5** | Jun/2026 | Remoção da barra do Streamlit na tela de login, sistema de código de verificação robusto, login automático pós-cadastro, notificações flutuantes |
-| **v1.6 (atual)** | Jun/2026 | +3 bairros (Manaíra, Valentina, Cruz das Armas = 13 total), Hub de IA Admin com auditoria e retreinamento do modelo, migração de WhatsApp/SMS para **e-mail SMTP**, segurança para o GitHub (credenciais em secrets, dados de usuário fora do git) |
-
----
-
-## 🔒 Segurança e Privacidade
-
-- Senhas de usuários armazenadas como **hash SHA-256** (nunca em texto puro)
-- Credenciais (Firebase, SMTP, admin) isoladas em `.streamlit/secrets.toml` — **nunca commitadas**
-- Dados de usuários (`users.json`, `subscribers.json`) fora do controle de versão (`.gitignore`)
-- Retreinamento do modelo com dados auditados usa **separação rigorosa de treino/teste** para evitar data leakage
-
----
-
-*Urbsense PB © 2026 — Sistema Inteligente de Previsão de Alagamentos para João Pessoa/PB*
+<p align="center">
+  <b>Urbsense PB © 2026</b> — <i>Tecnologia e Inteligência Artificial aplicadas à Resiliência Urbana de João Pessoa/PB</i>
+</p>

@@ -28,9 +28,15 @@ shapefiles/
 shapefile(hidro)/
 shapefile_*/
 
-# Modelos de Machine Learning binários (gerados dinamicamente)
+# Modelos de Machine Learning binários (permite o modelo padrão)
 models/*.pkl
+!models/flood_model_pipeline.pkl
 
 generate_report.py
 generate_report_v1.4.py
 generate_report_v1.3.py
+graficos_tcc/
+tcc_latex/
+DOCUMENTACAO_PROJETO_URBSENSE.md
+gerar_fluxograma_tcc.py
+gerar_graficos_tcc.py

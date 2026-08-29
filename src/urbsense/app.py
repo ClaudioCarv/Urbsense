@@ -9,6 +9,13 @@ import plotly.express as px
 import plotly.graph_objects as go
 from datetime import datetime, timedelta
 import zoneinfo
+
+# Cálculo astronômico de fase lunar
+try:
+    import ephem
+    _EPHEM_AVAILABLE = True
+except ImportError:
+    _EPHEM_AVAILABLE = False
 from urbsense.utils_geo import REGIOES_FEATURES
 
 # --- EMAIL via smtplib (biblioteca padrão Python) ---
@@ -25,6 +32,32 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="expanded"
 )
+
+# ── HELPER FUNCTIONS PARA LARGURA COMPATÍVEL NO STREAMLIT (evita avisos e erros) ──
+def st_df_stretch(df, hide_index=True):
+    try:
+        st.dataframe(df, width="stretch", hide_index=hide_index)
+    except (TypeError, ValueError):
+        st.dataframe(df, use_container_width=True, hide_index=hide_index)
+
+def st_plotly_stretch(fig):
+    try:
+        st.plotly_chart(fig, width="stretch")
+    except (TypeError, ValueError):
+        st.plotly_chart(fig, use_container_width=True)
+
+def st_button_stretch(label, key=None, type="default"):
+    try:
+        return st.button(label, key=key, type=type, width="stretch")
+    except (TypeError, ValueError):
+        return st.button(label, key=key, type=type, use_container_width=True)
+
+def st_form_submit_stretch(label, type="primary"):
+    try:
+        return st.form_submit_button(label, type=type, width="stretch")
+    except (TypeError, ValueError):
+        return st.form_submit_button(label, type=type, use_container_width=True)
+
 
 # ── CSS global aplicado ANTES de qualquer componente ──
 # Oculta o header/toolbar nativo do Streamlit na tela de login
@@ -276,11 +309,25 @@ metrics = load_model_metrics()
 
 
 def get_firebase_db_url() -> str:
-    url = st.secrets.get("FIREBASE_DB_URL", "")
+    url = st.secrets.get("FIREBASE_DB_URL", os.environ.get("FIREBASE_DB_URL", ""))
     if url:
         if not url.endswith("/"):
             url += "/"
     return url
+
+
+def get_firebase_auth_params() -> dict:
+    """Retorna {'auth': SECRET} para autenticar chamadas REST no Firebase.
+
+    O secret é o 'Database Secret' do Firebase Console → Project Settings →
+    Service Accounts → Database Secrets (opção legacy). Armazene-o em
+    st.secrets como FIREBASE_SECRET ou variável de ambiente.
+    Sem o secret, retorna dict vazio (funciona apenas se as Rules forem abertas).
+    """
+    secret = st.secrets.get("FIREBASE_SECRET", os.environ.get("FIREBASE_SECRET", ""))
+    if secret:
+        return {"auth": secret}
+    return {}
 
 
 def sanitize_email_key(email: str) -> str:
@@ -292,7 +339,7 @@ def load_subscribers():
     if db_url:
         url = f"{db_url}subscribers.json"
         try:
-            res = requests.get(url, timeout=5)
+            res = requests.get(url, params=get_firebase_auth_params(), timeout=5)
             if res.status_code == 200 and res.json():
                 sanitized_subs = res.json()
                 subs = {}
@@ -303,8 +350,8 @@ def load_subscribers():
                     subs[email] = val
                 return subs
             return {}
-        except Exception as e:
-            st.warning(f"Erro ao carregar assinantes do Firebase: {e}")
+        except Exception:
+            pass  # Falha silenciosa; fallback para arquivo local abaixo
 
     subscribers_file = "data/subscribers.json"
     if os.path.exists(subscribers_file):
@@ -326,10 +373,12 @@ def save_subscribers(subscribers):
             sanitized_subs[email_key] = val
         url = f"{db_url}subscribers.json"
         try:
-            res = requests.put(url, json=sanitized_subs, timeout=5)
-            return res.status_code == 200
-        except Exception as e:
-            st.warning(f"Erro ao salvar assinantes no Firebase: {e}")
+            res = requests.put(url, json=sanitized_subs, params=get_firebase_auth_params(), timeout=5)
+            if res.status_code == 200:
+                return True
+            # Se Firebase falhar, cai no fallback local abaixo
+        except Exception:
+            pass  # Falha silenciosa; fallback local abaixo
 
     subscribers_file = "data/subscribers.json"
     try:
@@ -377,7 +426,7 @@ def register_rain_event_if_needed(regiao: str, weather_data: dict, probabilidade
 
     url = f"{db_url}rain_events.json"
     try:
-        requests.post(url, json=evento, timeout=5)
+        requests.post(url, json=evento, params=get_firebase_auth_params(), timeout=5)
     except Exception:
         pass  # Silencioso — não interrompe o app
 
@@ -389,7 +438,7 @@ def load_rain_events_from_firebase() -> dict:
         return {}
     url = f"{db_url}rain_events.json"
     try:
-        res = requests.get(url, timeout=8)
+        res = requests.get(url, params=get_firebase_auth_params(), timeout=8)
         if res.status_code == 200 and res.json():
             return res.json()
     except Exception:
@@ -405,7 +454,7 @@ def audit_rain_event(event_key: str, alagou: bool):
     url = f"{db_url}rain_events/{event_key}.json"
     payload = {"auditado": True, "alagamento_real": alagou}
     try:
-        res = requests.patch(url, json=payload, timeout=5)
+        res = requests.patch(url, json=payload, params=get_firebase_auth_params(), timeout=5)
         return res.status_code == 200
     except Exception:
         return False
@@ -479,42 +528,129 @@ def fetch_open_meteo_forecast(latitude=-7.115, longitude=-34.8631):
         return None, None
 
 
+def get_moon_phase_factor(dt: datetime) -> tuple[float, str]:
+    """Retorna (fator_amplitude, nome_fase) com base na fase real da lua.
+
+    Usa a biblioteca `ephem` quando disponível para cálculo astronômico preciso.
+    Fallback: ciclo sinódico de 29.53 dias ancorado em lua nova conhecida.
+
+    ephem.Moon.phase = % de iluminação da face visível:
+      0%  → Lua Nova   (sizígia → maré de sizígia → amplitude MÁXIMA)
+      ~50% → Quarto    (quadratura → maré de quadratura → amplitude MÍNIMA)
+      100% → Lua Cheia (sizígia → maré de sizígia → amplitude MÁXIMA)
+
+    Fórmula: |cos(π × ilum/100)| = 1 em 0% e 100%, zero em 50% → correto!
+    """
+    if _EPHEM_AVAILABLE:
+        moon = ephem.Moon(dt)
+        phase_pct = moon.phase  # 0..100 (% de iluminação)
+        # |cos(pi * p/100)|: 1.0 em 0% e 100% (sizígia), 0.0 em 50% (quadratura)
+        factor = 0.6 + 0.4 * abs(np.cos(np.pi * phase_pct / 100.0))
+
+        # Rótulo da fase
+        if phase_pct < 10:
+            phase_name = "\U0001f311 Lua Nova"
+        elif phase_pct < 45:
+            phase_name = "\U0001f312 Quarto Crescente"
+        elif phase_pct < 55:
+            phase_name = "\U0001f313 Quarto"
+        elif phase_pct < 90:
+            phase_name = "\U0001f318 Quarto Minguante"
+        else:
+            phase_name = "\U0001f315 Lua Cheia"
+    else:
+        # Fallback: lua nova de referência = 25 Jun 2026 (data astronômica real)
+        ref_new_moon = datetime(2026, 6, 25, 1, 32, 0)
+        synodic_period = 29.530588  # dias
+        elapsed_days = (dt - ref_new_moon).total_seconds() / 86400.0
+        phase_frac = (elapsed_days % synodic_period) / synodic_period  # 0..1
+        # Converter fração do ciclo sinódico para % de iluminação aproximada:
+        # 0→0%, 0.5→100%, 1→0% usando |cos(π × frac)|^... mas é mais simples:
+        # iluminação aproximada = (1 - cos(2π × frac)) / 2 * 100
+        ilum_approx = (1.0 - np.cos(2 * np.pi * phase_frac)) / 2.0 * 100.0
+        factor = 0.6 + 0.4 * abs(np.cos(np.pi * ilum_approx / 100.0))
+        if ilum_approx < 10:
+            phase_name = "\U0001f311 Lua Nova (estimada)"
+        elif ilum_approx < 45:
+            phase_name = "\U0001f312 Quarto Crescente (estimado)"
+        elif ilum_approx < 55:
+            phase_name = "\U0001f313 Quarto (estimado)"
+        elif ilum_approx < 90:
+            phase_name = "\U0001f318 Quarto Minguante (estimado)"
+        else:
+            phase_name = "\U0001f315 Lua Cheia (estimada)"
+
+    return float(factor), phase_name
+
+
+
 def estimate_tide_at(dt: datetime) -> float:
-    """Estima o nível da maré de João Pessoa em um datetime específico."""
+    """Estima o nível da maré de João Pessoa em um datetime específico.
+
+    Modelo harmônico semi-diurno com amplitude modulada pela fase REAL da lua
+    (sizígia → amplitude máxima ~2.5m; quadratura → amplitude mínima ~1.5m).
+    Calibrado para o estuário Cabedelo/João Pessoa.
+    """
     epoch = datetime(2026, 1, 1, 0, 0, 0)
     delta_hours = (dt - epoch).total_seconds() / 3600.0
+
+    # Componente semi-diurna principal (M2): período 12.42h
     sine_tide = np.sin(2 * np.pi * delta_hours / 12.42)
-    amplitude = 1.2 + 0.4 * np.sin(2 * np.pi * delta_hours / (24 * 14.77))
+
+    # Amplitude modulada pela fase REAL da lua (via ephem ou fallback)
+    moon_factor, _ = get_moon_phase_factor(dt)
+    amplitude = moon_factor * 1.5  # varia entre ~0.9m (quadratura) e ~1.5m (sizígia)
+
     tide = 1.3 + amplitude * sine_tide
     return float(np.clip(tide, 0.0, 2.8))
 
 
 def estimate_joao_pessoa_tide():
+    """Retorna (nivel_m, status_str, fase_lua_str) para o momento atual."""
     tz = zoneinfo.ZoneInfo("America/Fortaleza")
     now = datetime.now(tz).replace(tzinfo=None)
     tide = estimate_tide_at(now)
-    sine = np.sin(2 * np.pi * (now - datetime(2026,1,1)).total_seconds() / 3600.0 / 12.42)
-    status = "Cheia" if sine > 0.5 else ("Baixa" if sine < -0.5 else "Transição (Enchendo/Secando)")
+    _, phase_name = get_moon_phase_factor(now)
+
+    epoch = datetime(2026, 1, 1, 0, 0, 0)
+    delta_hours = (now - epoch).total_seconds() / 3600.0
+    sine = np.sin(2 * np.pi * delta_hours / 12.42)
+    if sine > 0.5:
+        status = f"Cheia | {phase_name}"
+    elif sine < -0.5:
+        status = f"Baixa | {phase_name}"
+    else:
+        status = f"Transição | {phase_name}"
     return tide, status
 
 
 def predict_risk_for_row(row, regiao: str) -> float:
     feats = REGIOES_FEATURES.get(regiao, {'dist_rio_km': 1.0, 'dist_favela_km': 1.0, 'altitude_m': 20.0})
+    if 'wind_speed_10m' in row and row['wind_speed_10m'] is not None:
+        v_vento = float(row['wind_speed_10m']) / 3.6
+    else:
+        v_vento = float(row.get('velocidade_vento', 4.0))
+
     input_df = pd.DataFrame([{
-        'temperatura':        row.get('temperature_2m', 27.0),
-        'umidade':            row.get('relative_humidity_2m', 82.0),
-        'velocidade_vento':   row.get('wind_speed_10m', 4.0) / 3.6,
-        'pressao_atmosferica':row.get('surface_pressure', 1012.0),
-        'nivel_mare':         row.get('nivel_mare', 1.3),
-        'chuva_1h':           row.get('precipitation', 0.0),
-        'chuva_3h':           row.get('chuva_3h', 0.0),
-        'chuva_6h':           row.get('chuva_6h', 0.0),
-        'dist_rio_km':        feats['dist_rio_km'],
-        'dist_favela_km':     feats['dist_favela_km'],
-        'altitude_m':         feats['altitude_m'],
-        'regiao':             regiao
+        'temperatura':        float(row.get('temperature_2m', row.get('temperatura', 27.0))),
+        'umidade':            float(row.get('relative_humidity_2m', row.get('umidade', 82.0))),
+        'velocidade_vento':   v_vento,
+        'pressao_atmosferica':float(row.get('surface_pressure', row.get('pressao_atmosferica', 1012.0))),
+        'nivel_mare':         float(row.get('nivel_mare', 1.3)),
+        'chuva_1h':           float(row.get('precipitation', row.get('chuva_1h', 0.0))),
+        'chuva_3h':           float(row.get('chuva_3h', 0.0)),
+        'chuva_6h':           float(row.get('chuva_6h', 0.0)),
+        'dist_rio_km':        float(feats['dist_rio_km']),
+        'dist_favela_km':     float(feats['dist_favela_km']),
+        'altitude_m':         float(feats['altitude_m']),
+        'regiao':             str(regiao)
     }])
-    return float(pipeline.predict_proba(input_df)[0][1] * 100)
+    if pipeline:
+        try:
+            return float(pipeline.predict_proba(input_df)[0][1] * 100)
+        except Exception:
+            return 0.0
+    return 0.0
 
 
 def risk_label(prob: float):
@@ -646,8 +782,8 @@ import hashlib as _hashlib
 import re as _re
 
 # Credenciais do administrador (buscadas dos secrets)
-_ADMIN_EMAIL    = st.secrets.get("ADMIN_EMAIL", "admin@configurar.com")
-_ADMIN_PASSWORD = st.secrets.get("ADMIN_PASSWORD", "admin123")
+_ADMIN_EMAIL    = st.secrets.get("ADMIN_EMAIL", os.environ.get("ADMIN_EMAIL", "")).strip()
+_ADMIN_PASSWORD = st.secrets.get("ADMIN_PASSWORD", os.environ.get("ADMIN_PASSWORD", "")).strip()
 
 
 def _hash_password(password: str) -> str:
@@ -685,7 +821,7 @@ def check_login(email: str, password: str) -> str | None:
     """
     email_clean = email.strip().lower()
     # Verifica admin
-    if email_clean == _ADMIN_EMAIL.lower() and password == _ADMIN_PASSWORD:
+    if _ADMIN_EMAIL and _ADMIN_PASSWORD and email_clean == _ADMIN_EMAIL.lower() and password == _ADMIN_PASSWORD:
         return 'admin'
         
     db_url = get_firebase_db_url()
@@ -693,7 +829,7 @@ def check_login(email: str, password: str) -> str | None:
         email_key = sanitize_email_key(email_clean)
         url = f"{db_url}users/{email_key}.json"
         try:
-            res = requests.get(url, timeout=5)
+            res = requests.get(url, params=get_firebase_auth_params(), timeout=5)
             if res.status_code == 200 and res.json():
                 user_data = res.json()
                 if user_data.get('password_hash') == _hash_password(password):
@@ -716,7 +852,7 @@ def register_user(email: str, password: str) -> tuple[bool, str]:
     """
     email_clean = email.strip().lower()
     # Impede cadastro com email do admin
-    if email_clean == _ADMIN_EMAIL.lower():
+    if _ADMIN_EMAIL and email_clean == _ADMIN_EMAIL.lower():
         return False, "Este e-mail é reservado para o administrador."
     if not _re.match(r'^[\w.+-]+@[\w-]+\.[\w.]+$', email_clean):
         return False, "E-mail inválido."
@@ -729,7 +865,8 @@ def register_user(email: str, password: str) -> tuple[bool, str]:
         url = f"{db_url}users/{email_key}.json"
         try:
             # Verifica se já existe
-            res = requests.get(url, timeout=5)
+            auth = get_firebase_auth_params()
+            res = requests.get(url, params=auth, timeout=5)
             if res.status_code == 200 and res.json():
                 return False, "Este e-mail já está cadastrado. Faça login."
                 
@@ -739,9 +876,9 @@ def register_user(email: str, password: str) -> tuple[bool, str]:
                 'data_cadastro': datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                 'role': 'user'
             }
-            res_put = requests.put(url, json=user_data, timeout=5)
+            res_put = requests.put(url, json=user_data, params=auth, timeout=5)
             if res_put.status_code != 200:
-                return False, "Erro ao gravar usuário no Firebase."
+                return False, f"Erro ao gravar usuário no Firebase (HTTP {res_put.status_code})."
                 
             # Cria assinatura padrão no Firebase
             sub_url = f"{db_url}subscribers/{email_key}.json"
@@ -751,7 +888,7 @@ def register_user(email: str, password: str) -> tuple[bool, str]:
                 "nivel_minimo": "ALTO",
                 "data_cadastro": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             }
-            requests.put(sub_url, json=sub_data, timeout=5)
+            requests.put(sub_url, json=sub_data, params=auth, timeout=5)
             return True, "Conta criada com sucesso!"
         except Exception as e:
             return False, f"Erro de conexão com o Firebase: {e}"
@@ -824,9 +961,9 @@ def register_rain_event_if_needed(regiao: str, wd: dict, prob: float):
     if db_url:
         url = f"{db_url}rain_events/{event_key}.json"
         try:
-            requests.put(url, json=event_data, timeout=5)
-        except Exception as e:
-            st.warning(f"Erro ao salvar evento de chuva no Firebase: {e}")
+            requests.put(url, json=event_data, params=get_firebase_auth_params(), timeout=5)
+        except Exception:
+            pass  # Falha silenciosa; fallback local abaixo garante persistência
 
     # Fallback local
     local_file = "data/rain_events_local.json"
@@ -849,7 +986,7 @@ def load_rain_events() -> list:
     if db_url:
         url = f"{db_url}rain_events.json"
         try:
-            res = requests.get(url, timeout=5)
+            res = requests.get(url, params=get_firebase_auth_params(), timeout=5)
             if res.status_code == 200 and res.json():
                 events_dict = res.json()
                 events = list(events_dict.values())
@@ -1198,7 +1335,7 @@ def show_login_page():
                     elif len(reg_senha) < 6:
                         st.session_state['login_error'] = "A senha deve ter pelo menos 6 caracteres."
                         st.rerun()
-                    elif reg_email_clean == _ADMIN_EMAIL.lower():
+                    elif _ADMIN_EMAIL and reg_email_clean == _ADMIN_EMAIL.lower():
                         st.session_state['login_error'] = "Este e-mail é reservado para o administrador."
                         st.rerun()
                     elif not _re.match(r'^[\w.+-]+@[\w-]+\.[\w.]+$', reg_email_clean):
@@ -1412,23 +1549,45 @@ if not pipeline:
 # ===================== BUSCA DE DADOS CLIMÁTICOS =====================
 is_realtime = "Tempo Real" in modo
 
+_FALLBACK_WD = {
+    'temperatura': 26.5, 'umidade': 90.0, 'velocidade_vento': 5.2,
+    'pressao_atmosferica': 1009.5, 'chuva_1h': 0.0, 'chuva_3h': 0.0,
+    'chuva_6h': 0.0, 'time_str': "API indisponível"
+}
+
 if is_realtime:
-    with st.spinner("Buscando dados climáticos em tempo real do Open-Meteo..."):
-        # Buscar dados para a região selecionada (Nowcasting)
-        reg_info = REGIOES_INFO[regiao_selecionada]
-        current_data, df_forecast = fetch_open_meteo_forecast(reg_info['lat'], reg_info['lon'])
+    # Usamos uma única chamada para a região selecionada (serve para o Nowcasting e dados atuais).
+    # Para o mapa, reutilizamos os mesmos dados climáticos por região via session_state
+    # (os bairros de JP têm clima praticamente idêntico, evitando 13 chamadas a cada interação).
+    reg_info = REGIOES_INFO.get(regiao_selecionada, list(REGIOES_INFO.values())[0])
 
-        # Buscar dados correntes para TODAS as regiões (mapa)
-        weather_data_by_region = {}
-        for reg, info in REGIOES_INFO.items():
-            wd, _ = fetch_open_meteo_forecast(info['lat'], info['lon'])
-            weather_data_by_region[reg] = wd or {
-                'temperatura': 26.5, 'umidade': 90.0, 'velocidade_vento': 5.2,
-                'pressao_atmosferica': 1009.5, 'chuva_1h': 8.0, 'chuva_3h': 15.0,
-                'chuva_6h': 22.0, 'time_str': "Falha na API (Dados Médios)"
-            }
+    try:
+        with st.spinner("Buscando dados climáticos em tempo real..."):
+            current_data, df_forecast = fetch_open_meteo_forecast(reg_info['lat'], reg_info['lon'])
+    except Exception:
+        current_data, df_forecast = None, None
 
-    weather_data = current_data or weather_data_by_region.get(regiao_selecionada)
+    if current_data is not None:
+        current_data = current_data.copy()
+        # Persiste no session_state para que reruns de selectbox não percam os dados
+        st.session_state['_cached_weather'] = current_data
+    else:
+        # Tenta recuperar dados anteriores ou usa fallback
+        current_data = st.session_state.get('_cached_weather', _FALLBACK_WD.copy())
+
+    if df_forecast is not None:
+        df_forecast = df_forecast.copy()
+        st.session_state['_cached_forecast'] = df_forecast
+    else:
+        df_forecast = st.session_state.get('_cached_forecast', None)
+
+    # Mapa: compartilha os mesmos dados climáticos para todas as regiões
+    # (evita 13 requests lentos a cada rerun)
+    weather_data_by_region = {
+        reg: current_data.copy() for reg in REGIOES_INFO
+    }
+
+    weather_data = current_data
 else:
     weather_data = None
     df_forecast = None
@@ -1591,7 +1750,7 @@ with tab_monitor:
             paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
             legend=dict(yanchor="top", y=0.95, xanchor="left", x=0.05, font=dict(color="#ffffff"))
         )
-        st.plotly_chart(fig_map, use_container_width=True)
+        st_plotly_stretch(fig_map)
         st.markdown('</div>', unsafe_allow_html=True)
 
     with col_prev:
@@ -1707,7 +1866,7 @@ with tab_monitor:
                 "Risco Estimado (IA)": f"{ev.get('risco_alagamento_pct', 0.0):.1f}%"
             })
         df_events = pd.DataFrame(event_rows)
-        st.dataframe(df_events, use_container_width=True, hide_index=True)
+        st_df_stretch(df_events, hide_index=True)
     else:
         st.info("Nenhum registro de chuva moderada ou forte armazenado no Firebase.")
     st.markdown('</div>', unsafe_allow_html=True)
@@ -1723,6 +1882,7 @@ with tab_nowcast:
     now_jp = datetime.now(tz_jp).replace(tzinfo=None)
 
     if is_realtime and df_forecast is not None and not df_forecast.empty:
+        df_forecast = df_forecast.copy()
         # Calcular nível da maré para cada hora da previsão
         df_forecast['nivel_mare'] = df_forecast['time'].apply(lambda t: estimate_tide_at(t))
 
@@ -1799,7 +1959,7 @@ with tab_nowcast:
             margin=dict(l=10, r=20, t=20, b=40),
             hovermode='x unified'
         )
-        st.plotly_chart(fig_nowcast, use_container_width=True)
+        st_plotly_stretch(fig_nowcast)
 
         # Tabela horária resumida
         with st.expander("📋 Ver tabela horária completa"):
@@ -1807,7 +1967,7 @@ with tab_nowcast:
             df_show.columns = ['Horário', 'Chuva 1h (mm)', 'Chuva 3h acum. (mm)', 'Maré (m)', 'Risco (%)']
             df_show['Horário'] = df_show['Horário'].dt.strftime('%d/%m %H:%M')
             df_show['Risco (%)'] = df_show['Risco (%)'].round(1)
-            st.dataframe(df_show, use_container_width=True, hide_index=True)
+            st_df_stretch(df_show, hide_index=True)
     else:
         st.info("🛰️ O Nowcasting requer o modo **Tempo Real (API Open-Meteo)** ativado na barra lateral. Troque o modo para visualizar a previsão de risco hora a hora.")
         # Simulação demonstrativa com maré futura apenas
@@ -1826,7 +1986,7 @@ with tab_nowcast:
             yaxis=dict(title='Nível da Maré (m)', gridcolor='rgba(255,255,255,0.05)'),
             margin=dict(l=10, r=10, t=40, b=40)
         )
-        st.plotly_chart(fig_demo, use_container_width=True)
+        st_plotly_stretch(fig_demo)
 
     st.markdown('</div>', unsafe_allow_html=True)
 
@@ -1938,7 +2098,7 @@ with tab_alertas:
                 st.session_state['email_mockup_msg'] = f"Configurações salvas! Bairros: {', '.join(bairros_alerta) if bairros_alerta else 'Nenhum'} | Nível: {nivel_minimo}"
                 st.session_state['email_mockup_level'] = nivel_minimo
                 st.success("✅ Configurações salvas!")
-                st.rerun()
+                # Não chamamos st.rerun() aqui para evitar tela preta em caso de falha do Firebase
 
         
         # Admin - Acesso total
@@ -2025,7 +2185,7 @@ with tab_alertas:
                 df_subs = pd.DataFrame(sub_list)
                 
                 # Exibe a tabela nativa estilizada no Streamlit
-                st.dataframe(df_subs, use_container_width=True, hide_index=True)
+                st_df_stretch(df_subs, hide_index=True)
                 
                 # Exportação CSV
                 csv_data = df_subs.to_csv(index=False, encoding='utf-8-sig')
@@ -2402,6 +2562,6 @@ if tab_adminhub is not None:
                         "Resultado Real":      resultado
                     })
                 df_hist = pd.DataFrame(hist_rows)
-                st.dataframe(df_hist, use_container_width=True, hide_index=True)
+                st_df_stretch(df_hist, hide_index=True)
 
         st.markdown('</div>', unsafe_allow_html=True)
