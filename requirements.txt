@@ -67,7 +67,6 @@ toml==0.10.2
 twilio==9.10.9
 typing_extensions==4.15.0
 tzdata==2026.2
--e git+https://github.com/ClaudioCarv/Urbsense.git@baf9e9658e87deb3712258259329f7e97a87c7a0#egg=urbsense
 urllib3==2.7.0
 uvicorn==0.47.0
 watchdog==6.0.0
