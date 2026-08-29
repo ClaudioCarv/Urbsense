@@ -1755,10 +1755,10 @@ with tab_monitor:
             zoom=10.8, height=480,
         )
         fig_map.update_layout(
-            mapbox_style="carto-darkmatter",
+            mapbox_style="open-street-map",
             margin={"r": 0, "t": 0, "l": 0, "b": 0},
             paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-            legend=dict(yanchor="top", y=0.95, xanchor="left", x=0.05, font=dict(color="#ffffff"))
+            legend=dict(yanchor="top", y=0.95, xanchor="left", x=0.05, font=dict(color="#1e293b"))
         )
         st_plotly_stretch(fig_map)
         st.markdown('</div>', unsafe_allow_html=True)
