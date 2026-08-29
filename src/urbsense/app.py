@@ -1,4 +1,10 @@
 import os
+import sys
+
+# Garante que o pacote urbsense (dentro de src/) seja encontrado
+# Necessário para o Streamlit Cloud e execução a partir da raiz do projeto
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "src"))
+
 import json
 import streamlit as st
 import pandas as pd
