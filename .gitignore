@@ -15,8 +15,14 @@ Obsidian.lnk
 
 
 relatorios
-# Configurações de credenciais locais
+# Configurações de credenciais locais e IDE
 .streamlit/secrets.toml
+.env
+.env.*
+*serviceAccount*.json
+*.key
+*.pem
+.vscode/
 
 # Dados locais dinâmicos e privados (Segurança & LGPD)
 data/users.json

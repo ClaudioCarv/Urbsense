@@ -2,10 +2,10 @@ import os
 import sys
 
 # Garante que o pacote urbsense (dentro de src/) seja encontrado
-# app.py está em src/urbsense/ → subir 1 nível chega em src/
+# app.py está na raiz do projeto → entra na pasta src/
 _THIS_DIR = os.path.dirname(os.path.abspath(__file__))
-_SRC_DIR = os.path.dirname(_THIS_DIR)  # src/
-if _SRC_DIR not in sys.path:
+_SRC_DIR = os.path.join(_THIS_DIR, "src")
+if os.path.isdir(_SRC_DIR) and _SRC_DIR not in sys.path:
     sys.path.insert(0, _SRC_DIR)
 
 import json
@@ -343,6 +343,29 @@ def sanitize_email_key(email: str) -> str:
     return email.replace(".", "_dot_").replace("@", "_at_")
 
 
+def _normalize_subscribers(raw_subs: dict) -> dict:
+    """Garante que todo assinante possua 'bairros' (lista) e 'nivel_minimo' válidos.
+    O Firebase Realtime Database remove chaves com listas vazias ([]),
+    o que causava KeyError: 'bairros' ao exibir ou testar assinantes."""
+    if not isinstance(raw_subs, dict):
+        return {}
+    normalized = {}
+    for email_key, val in raw_subs.items():
+        if not isinstance(val, dict):
+            continue
+        bairros = val.get("bairros")
+        if not isinstance(bairros, list):
+            bairros = []
+        nivel = val.get("nivel_minimo")
+        if nivel not in ("BAIXO", "MÉDIO", "ALTO", "CRÍTICO"):
+            nivel = "ALTO"
+        entry = dict(val)
+        entry["bairros"] = bairros
+        entry["nivel_minimo"] = nivel
+        normalized[email_key] = entry
+    return normalized
+
+
 def load_subscribers():
     db_url = get_firebase_db_url()
     if db_url:
@@ -353,11 +376,13 @@ def load_subscribers():
                 sanitized_subs = res.json()
                 subs = {}
                 for key, val in sanitized_subs.items():
+                    if not isinstance(val, dict):
+                        continue
                     email = val.get('email')
                     if not email:
                         email = key.replace("_dot_", ".").replace("_at_", "@")
                     subs[email] = val
-                return subs
+                return _normalize_subscribers(subs)
             return {}
         except Exception:
             pass  # Falha silenciosa; fallback para arquivo local abaixo
@@ -366,7 +391,7 @@ def load_subscribers():
     if os.path.exists(subscribers_file):
         try:
             with open(subscribers_file, 'r', encoding='utf-8') as f:
-                return json.load(f)
+                return _normalize_subscribers(json.load(f))
         except Exception:
             return {}
     return {}
@@ -2104,7 +2129,7 @@ with tab_alertas:
             sub_data = subscribers.get(_user_email, {"bairros": [], "nivel_minimo": "ALTO"})
 
             # Garantir que os bairros salvos na preferência do usuário ainda existem na lista de regiões
-            bairros_salvos = sub_data.get("bairros", [])
+            bairros_salvos = sub_data.get("bairros") or []
             bairros_default = [b for b in bairros_salvos if b in lista_regioes]
 
             bairros_alerta = st.multiselect(
@@ -2114,14 +2139,20 @@ with tab_alertas:
                 help="Selecione quais bairros você deseja monitorar."
             )
 
+            nivel_atual = sub_data.get("nivel_minimo", "ALTO")
+            if nivel_atual not in ["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"]:
+                nivel_atual = "ALTO"
             nivel_minimo = st.select_slider(
                 "⚠️ Nível Mínimo para Alerta",
                 options=["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"],
-                value=sub_data.get("nivel_minimo", "ALTO"),
+                value=nivel_atual,
                 help="Alertas só serão disparados quando o risco atingir ou superar o nível escolhido."
             )
 
             if st.button("💾 Salvar Configurações", type="primary", use_container_width=True):
+                subscribers.setdefault(_user_email, {
+                    "data_cadastro": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                })
                 subscribers[_user_email]["bairros"] = bairros_alerta
                 subscribers[_user_email]["nivel_minimo"] = nivel_minimo
                 save_subscribers(subscribers)
@@ -2161,24 +2192,31 @@ with tab_alertas:
                 st.markdown(f"#### ⚙️ Editar Preferências: **{edit_email}**")
 
                 sub_data = subscribers.get(edit_email, {"bairros": [], "nivel_minimo": "ALTO"})
+                bairros_edit_default = [b for b in (sub_data.get("bairros") or []) if b in lista_regioes]
 
                 bairros_edit = st.multiselect(
                     "📍 Bairros Monitorados",
                     options=lista_regioes,
-                    default=sub_data.get("bairros", []),
+                    default=bairros_edit_default,
                     key=f"admin_bairros_{edit_email}"
                 )
 
+                nivel_edit_atual = sub_data.get("nivel_minimo", "ALTO")
+                if nivel_edit_atual not in ["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"]:
+                    nivel_edit_atual = "ALTO"
                 nivel_edit = st.select_slider(
                     "Nível Mínimo para Alerta",
                     options=["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"],
-                    value=sub_data.get("nivel_minimo", "ALTO"),
+                    value=nivel_edit_atual,
                     key=f"admin_nivel_{edit_email}"
                 )
 
                 col_admin_save, col_admin_del = st.columns(2)
                 with col_admin_save:
                     if st.button("💾 Salvar", type="primary", use_container_width=True):
+                        subscribers.setdefault(edit_email, {
+                            "data_cadastro": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                        })
                         subscribers[edit_email]["bairros"] = bairros_edit
                         subscribers[edit_email]["nivel_minimo"] = nivel_edit
                         save_subscribers(subscribers)
@@ -2232,12 +2270,14 @@ with tab_alertas:
                 st.markdown("##### 🛠️ Ações Rápidas por Assinante")
 
                 for sub_email, data in list(subscribers.items()):
-                    bairros_str = ", ".join(data['bairros']) if data['bairros'] else "Nenhum"
+                    bairros_list = data.get('bairros') or []
+                    nivel_min = data.get('nivel_minimo', 'ALTO')
+                    bairros_str = ", ".join(bairros_list) if bairros_list else "Nenhum"
 
                     col_sub_info, col_sub_act = st.columns([3.5, 1.5])
                     with col_sub_info:
                         st.markdown(f"📧 **{sub_email}**")
-                        st.caption(f"Bairros: *{bairros_str}*  |  Mínimo: **{data['nivel_minimo']}**")
+                        st.caption(f"Bairros: *{bairros_str}*  |  Mínimo: **{nivel_min}**")
                     with col_sub_act:
                         col_del, col_test = st.columns(2)
                         with col_del:
@@ -2249,7 +2289,7 @@ with tab_alertas:
                         with col_test:
                             if st.button("⚡", key=f"test_{sub_email}", help=f"Disparar alerta de teste"):
                                 alertas_enviados = []
-                                for reg in data['bairros']:
+                                for reg in bairros_list:
                                     feats = REGIOES_FEATURES.get(reg, {'dist_rio_km': 1.0, 'dist_favela_km': 1.0, 'altitude_m': 20.0})
                                     wd_reg = weather_data_by_region.get(reg) if is_realtime else None
                                     input_df = pd.DataFrame([{
@@ -2272,7 +2312,8 @@ with tab_alertas:
                                     hora_pico_str = hora_pico_est.strftime('%H:%M')
 
                                     niveis_ordem = ["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"]
-                                    if niveis_ordem.index(nivel_reg) >= niveis_ordem.index(data['nivel_minimo']):
+                                    nivel_ref = nivel_min if nivel_min in niveis_ordem else "ALTO"
+                                    if niveis_ordem.index(nivel_reg) >= niveis_ordem.index(nivel_ref):
                                         body_plain = build_email_body_plain(reg, prob_reg, mare_estimada, hora_pico_str)
                                         body_html = build_email_body_html(reg, prob_reg, mare_estimada, hora_pico_str)
                                         alertas_enviados.append(body_plain)
@@ -2281,7 +2322,7 @@ with tab_alertas:
 
                                 if alertas_enviados:
                                     st.session_state['email_mockup_msg'] = alertas_enviados[0]
-                                    st.session_state['email_mockup_level'] = data['nivel_minimo']
+                                    st.session_state['email_mockup_level'] = nivel_min
                                     st.success(f"Teste disparado para {sub_email}!")
                                     st.rerun()
                                 else:
