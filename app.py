@@ -86,9 +86,9 @@ if 'logged_in_role' not in st.session_state or st.session_state.get('logged_in_r
 
 # Inicialização de variáveis do estado da sessão — Auth
 if 'logged_in_role' not in st.session_state:
-    st.session_state['logged_in_role'] = None        # None | 'admin' | 'user'
+    st.session_state['logged_in_role'] = None        # None | 'admin' | 'user' | 'guest'
 if 'logged_in_email' not in st.session_state:
-    st.session_state['logged_in_email'] = None       # email do usuário logado
+    st.session_state['logged_in_email'] = None       # email do usuário logado (ou None para visitante)
 if 'login_tab' not in st.session_state:
     st.session_state['login_tab'] = 'login'          # 'login' | 'register'
 if 'login_error' not in st.session_state:
@@ -1104,6 +1104,15 @@ def send_verification_email(to_email: str, code: str) -> tuple[bool, str]:
     return send_alert_email(smtp_host, smtp_port, smtp_user, smtp_pass, to_email, subject, body_plain, body_html)
 
 
+def _reset_to_login(target_tab: str = 'login'):
+    """Limpa a sessão atual e retorna à tela de login na aba informada."""
+    for k in ['logged_in_role', 'logged_in_email', 'email_mockup_msg', 'email_mockup_level']:
+        st.session_state[k] = None
+    st.session_state['login_tab'] = target_tab
+    st.session_state['login_error'] = None
+    st.rerun()
+
+
 def show_login_page():
     """Renderiza a tela de login unificada — bloqueia o resto do app."""
     st.markdown("""
@@ -1398,6 +1407,27 @@ def show_login_page():
                             st.session_state['login_error'] = None
                             st.rerun()
 
+            st.markdown(
+                "<div style='display:flex;align-items:center;gap:10px;margin:1.1rem 0 0.75rem;'>"
+                "<div style='flex:1;height:1px;background:rgba(255,255,255,0.08);'></div>"
+                "<span style='color:#64748b;font-size:0.75rem;text-transform:uppercase;letter-spacing:1px;'>ou</span>"
+                "<div style='flex:1;height:1px;background:rgba(255,255,255,0.08);'></div>"
+                "</div>",
+                unsafe_allow_html=True
+            )
+            if st.button("👁️ Entrar como Visitante", use_container_width=True, key="btn_guest_login"):
+                st.session_state['logged_in_role']  = 'guest'
+                st.session_state['logged_in_email'] = None
+                st.session_state['login_error']     = None
+                st.session_state['login_success']   = "👁️ Acesso de Visitante ativado (recursos limitados)."
+                st.rerun()
+            st.markdown(
+                "<p style='text-align:center;color:#64748b;font-size:0.75rem;margin:0.45rem 0 0;line-height:1.4;'>"
+                "Consulta ao mapa e previsão em tempo real sem conta. "
+                "Alertas por e-mail, histórico de ocorrências e simulador ficam bloqueados.</p>",
+                unsafe_allow_html=True
+            )
+
         
         # ── VERIFICAÇÃO DO CÓDIGO DE E-MAIL ──
         else:
@@ -1518,8 +1548,8 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
-_role = st.session_state['logged_in_role']        # 'admin' | 'user'
-_user_email = st.session_state['logged_in_email']  # None (admin) ou email
+_role = st.session_state['logged_in_role']        # 'admin' | 'user' | 'guest'
+_user_email = st.session_state['logged_in_email']  # email (admin/user) ou None (guest)
 
 
 with st.sidebar:
@@ -1532,6 +1562,14 @@ with st.sidebar:
             f"<span style='color:#94a3b8;font-size:0.75rem;'>{_user_email}</span></div>",
             unsafe_allow_html=True
         )
+    elif _role == 'guest':
+        st.markdown(
+            "<div style='background:rgba(245,158,11,0.10);border:1px solid rgba(245,158,11,0.3);"
+            "border-radius:10px;padding:10px 14px;margin-bottom:8px;'>"
+            "<span style='color:#f59e0b;font-size:0.8rem;font-weight:700;'>👁️ Modo Visitante</span><br>"
+            "<span style='color:#94a3b8;font-size:0.75rem;'>Acesso limitado (sem alertas)</span></div>",
+            unsafe_allow_html=True
+        )
     else:
         st.markdown(
             f"<div style='background:rgba(56,189,248,0.10);border:1px solid rgba(56,189,248,0.3);"
@@ -1540,13 +1578,9 @@ with st.sidebar:
             f"<span style='color:#94a3b8;font-size:0.75rem;'>{_user_email}</span></div>",
             unsafe_allow_html=True
         )
-    if st.button("Sair", use_container_width=True, key="btn_logout"):
-        for k in ['logged_in_role', 'logged_in_email',
-                  'email_mockup_msg', 'email_mockup_level']:
-            st.session_state[k] = None
-        st.session_state['login_tab']   = 'login'
-        st.session_state['login_error'] = None
-        st.rerun()
+    logout_label = "🔑 Entrar / Criar Conta" if _role == 'guest' else "Sair"
+    if st.button(logout_label, use_container_width=True, key="btn_logout"):
+        _reset_to_login('login')
 
     st.markdown("---")
     st.markdown("### ⚙️ Configuração de Monitoramento")
@@ -1560,7 +1594,10 @@ with st.sidebar:
         )
     else:
         modo = "🛰️ Tempo Real (API Open-Meteo)"
-        st.caption("🛰️ **Modo Tempo Real** ativo.")
+        if _role == 'guest':
+            st.caption("🛰️ **Modo Tempo Real** ativo (somente leitura).")
+        else:
+            st.caption("🛰️ **Modo Tempo Real** ativo.")
 
     st.markdown("---")
     st.markdown("### 📍 Região para Análise Detalhada")
@@ -1681,10 +1718,10 @@ if _role == 'admin':
     ])
 else:
     tab_monitor, tab_nowcast, tab_alertas, tab_metrica = st.tabs([
-        "📊Painel de Monitoramento & Risco",
+        "📊 Painel de Monitoramento & Risco",
         "📈 Nowcasting",
         "📧 Central de Alertas por E-mail",
-        "Confiabilidade do Modelo"
+        "🧠 Confiabilidade do Modelo"
     ])
     tab_adminhub = None
 
@@ -1776,7 +1813,7 @@ with tab_monitor:
             prob = pipeline.predict_proba(input_df)[0][1] * 100
             desc_risco, color, _, _ = risk_label(prob)
 
-            if is_realtime and wd_reg:
+            if is_realtime and wd_reg and _role in ('admin', 'user'):
                 register_rain_event_if_needed(reg, wd_reg, prob)
 
             map_data.append({
@@ -1902,28 +1939,31 @@ with tab_monitor:
     # --- Tabela de Chuvas Registradas (Firebase) ---
     st.markdown('<div class="glass-panel">', unsafe_allow_html=True)
     st.markdown('<div class="section-title">⛈️ Registros Recentes de Chuvas (Moderadas e Fortes) no Firebase</div>', unsafe_allow_html=True)
-    
-    rain_events = load_rain_events()
-    if rain_events:
-        # Limita aos 15 eventos mais recentes
-        recent_events = rain_events[:15]
-        event_rows = []
-        for ev in recent_events:
-            event_rows.append({
-                "Data/Hora": ev.get("data_hora", ""),
-                "Bairro": ev.get("regiao", ""),
-                "Chuva 1h": f"{ev.get('chuva_1h', 0.0):.1f} mm",
-                "Chuva 3h": f"{ev.get('chuva_3h', 0.0):.1f} mm",
-                "Chuva 6h": f"{ev.get('chuva_6h', 0.0):.1f} mm",
-                "Temperatura": f"{ev.get('temperatura', 0.0):.1f} °C",
-                "Maré": f"{ev.get('nivel_mare', 0.0):.2f} m",
-                "Clima": ev.get("status_clima", ""),
-                "Risco Estimado (IA)": f"{ev.get('risco_alagamento_pct', 0.0):.1f}%"
-            })
-        df_events = pd.DataFrame(event_rows)
-        st_df_stretch(df_events, hide_index=True)
+
+    if _role == 'guest':
+        st.info("🔒 **Modo Visitante:** O histórico de ocorrências de chuva armazenadas no Firebase é restrito a usuários cadastrados. Crie uma conta gratuita para acessar.")
     else:
-        st.info("Nenhum registro de chuva moderada ou forte armazenado no Firebase.")
+        rain_events = load_rain_events()
+        if rain_events:
+            # Limita aos 15 eventos mais recentes
+            recent_events = rain_events[:15]
+            event_rows = []
+            for ev in recent_events:
+                event_rows.append({
+                    "Data/Hora": ev.get("data_hora", ""),
+                    "Bairro": ev.get("regiao", ""),
+                    "Chuva 1h": f"{ev.get('chuva_1h', 0.0):.1f} mm",
+                    "Chuva 3h": f"{ev.get('chuva_3h', 0.0):.1f} mm",
+                    "Chuva 6h": f"{ev.get('chuva_6h', 0.0):.1f} mm",
+                    "Temperatura": f"{ev.get('temperatura', 0.0):.1f} °C",
+                    "Maré": f"{ev.get('nivel_mare', 0.0):.2f} m",
+                    "Clima": ev.get("status_clima", ""),
+                    "Risco Estimado (IA)": f"{ev.get('risco_alagamento_pct', 0.0):.1f}%"
+                })
+            df_events = pd.DataFrame(event_rows)
+            st_df_stretch(df_events, hide_index=True)
+        else:
+            st.info("Nenhum registro de chuva moderada ou forte armazenado no Firebase.")
     st.markdown('</div>', unsafe_allow_html=True)
 
 
@@ -2018,11 +2058,14 @@ with tab_nowcast:
 
         # Tabela horária resumida
         with st.expander("📋 Ver tabela horária completa"):
-            df_show = df_forecast[['time', 'precipitation', 'chuva_3h', 'nivel_mare', 'risco_pct']].copy()
-            df_show.columns = ['Horário', 'Chuva 1h (mm)', 'Chuva 3h acum. (mm)', 'Maré (m)', 'Risco (%)']
-            df_show['Horário'] = df_show['Horário'].dt.strftime('%d/%m %H:%M')
-            df_show['Risco (%)'] = df_show['Risco (%)'].round(1)
-            st_df_stretch(df_show, hide_index=True)
+            if _role == 'guest':
+                st.info("🔒 **Modo Visitante:** A tabela horária detalhada é exclusiva para usuários cadastrados. Crie uma conta gratuita para desbloquear.")
+            else:
+                df_show = df_forecast[['time', 'precipitation', 'chuva_3h', 'nivel_mare', 'risco_pct']].copy()
+                df_show.columns = ['Horário', 'Chuva 1h (mm)', 'Chuva 3h acum. (mm)', 'Maré (m)', 'Risco (%)']
+                df_show['Horário'] = df_show['Horário'].dt.strftime('%d/%m %H:%M')
+                df_show['Risco (%)'] = df_show['Risco (%)'].round(1)
+                st_df_stretch(df_show, hide_index=True)
     else:
         st.info("🛰️ O Nowcasting requer o modo **Tempo Real (API Open-Meteo)** ativado na barra lateral. Troque o modo para visualizar a previsão de risco hora a hora.")
         # Simulação demonstrativa com maré futura apenas
@@ -2048,383 +2091,408 @@ with tab_nowcast:
 
 # ==================== ABA 3: CENTRAL DE ALERTAS EMAIL ====================
 with tab_alertas:
-    col_form, col_phone = st.columns([1.1, 0.9])
-
-    subscribers = load_subscribers()
-
-    # Carrega credenciais SMTP de st.secrets ou variáveis de ambiente
-    smtp_host = ""
-    smtp_port = 465
-    smtp_user = ""
-    smtp_pass = ""
-    try:
-        smtp_host = st.secrets.get("EMAIL_SMTP_HOST", os.environ.get("EMAIL_SMTP_HOST", ""))
-        smtp_port = int(st.secrets.get("EMAIL_SMTP_PORT", os.environ.get("EMAIL_SMTP_PORT", 465)))
-        smtp_user = st.secrets.get("EMAIL_SMTP_USER", os.environ.get("EMAIL_SMTP_USER", ""))
-        smtp_pass = st.secrets.get("EMAIL_SMTP_PASS", os.environ.get("EMAIL_SMTP_PASS", ""))
-    except Exception:
-        smtp_host = os.environ.get("EMAIL_SMTP_HOST", "")
-        smtp_port = int(os.environ.get("EMAIL_SMTP_PORT", 465))
-        smtp_user = os.environ.get("EMAIL_SMTP_USER", "")
-        smtp_pass = os.environ.get("EMAIL_SMTP_PASS", "")
-
-    email_configured = bool(smtp_host and smtp_user and smtp_pass)
-
-    # Calcular alertas gerados padrão (para pré-visualização)
-    alertas_gerados = []
-    for reg, info in REGIOES_INFO.items():
-        feats = REGIOES_FEATURES.get(reg, {'dist_rio_km': 1.0, 'dist_favela_km': 1.0, 'altitude_m': 20.0})
-        wd_reg = weather_data_by_region.get(reg) if is_realtime else None
-        input_df = pd.DataFrame([{
-            'temperatura':        wd_reg['temperatura'] if wd_reg else temp_val,
-            'umidade':            wd_reg['umidade'] if wd_reg else umid_val,
-            'velocidade_vento':   wd_reg['velocidade_vento'] if wd_reg else wind_val,
-            'pressao_atmosferica':wd_reg['pressao_atmosferica'] if wd_reg else press_val,
-            'nivel_mare':         mare_estimada,
-            'chuva_1h':           wd_reg['chuva_1h'] if wd_reg else chuva1_val,
-            'chuva_3h':           wd_reg['chuva_3h'] if wd_reg else chuva3_val,
-            'chuva_6h':           wd_reg['chuva_6h'] if wd_reg else chuva6_val,
-            'dist_rio_km':        feats['dist_rio_km'],
-            'dist_favela_km':     feats['dist_favela_km'],
-            'altitude_m':         feats['altitude_m'],
-            'regiao':             reg
-        }])
-        prob_reg = pipeline.predict_proba(input_df)[0][1] * 100
-        _, _, _, nivel_reg = risk_label(prob_reg)
-
-        hora_pico_est = now_jp.replace(minute=0, second=0, microsecond=0) + timedelta(hours=2)
-        hora_pico_str = hora_pico_est.strftime('%H:%M')
-
-        if nivel_reg in ["ALTO", "CRÍTICO"]:
-            msg = build_email_body_plain(reg, prob_reg, mare_estimada, hora_pico_str)
-            alertas_gerados.append({'regiao': reg, 'prob': prob_reg, 'nivel': nivel_reg, 'msg': msg})
-
-    with col_form:
+    if _role == 'guest':
         st.markdown('<div class="glass-panel">', unsafe_allow_html=True)
+        st.markdown('<div class="section-title">🔒 Central de Alertas por E-mail — Modo Visitante</div>', unsafe_allow_html=True)
+        st.warning(
+            "Você está navegando como **Visitante**. Este modo permite consultar o mapa e o gráfico "
+            "de previsão em tempo real, mas **não permite configurar notificações por e-mail**."
+        )
+        st.markdown("""
+        **Limitações do acesso de Visitante:**
+        - ❌ Não é possível receber notificações nem cadastrar seu e-mail para alertas de alagamento.
+        - ❌ Não é possível selecionar bairros favoritos ou definir o nível mínimo de risco.
+        - ❌ Histórico de ocorrências registradas no Firebase e tabela horária detalhada ficam bloqueados.
+        - ❌ Simulador climático manual e Hub de IA permanecem restritos ao administrador.
 
-        
-        # Assinante (usuário logado)
-        
-        if _role == 'user' and _user_email:
-            st.markdown('<div class="section-title">Meus Alertas por E-mail</div>', unsafe_allow_html=True)
-            st.markdown(f"""
-            Você está logado como **{_user_email}**. Gerencie suas preferências de alerta abaixo.
-            """)
-
-            if not email_configured:
-                st.warning(
-                    "⚠️ Servidor SMTP não configurado. Os e-mails funcionam no modo demonstração."
-                )
-
-            # Verificar se o usuário tem cadastro
-            if _user_email not in subscribers:
-                # Criar assinatura automática
-                subscribers[_user_email] = {
-                    "bairros": [],
-                    "nivel_minimo": "ALTO",
-                    "data_cadastro": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                }
-                save_subscribers(subscribers)
-
-            sub_data = subscribers.get(_user_email, {"bairros": [], "nivel_minimo": "ALTO"})
-
-            # Garantir que os bairros salvos na preferência do usuário ainda existem na lista de regiões
-            bairros_salvos = sub_data.get("bairros") or []
-            bairros_default = [b for b in bairros_salvos if b in lista_regioes]
-
-            bairros_alerta = st.multiselect(
-                "📍 Bairros a Monitorar por E-mail",
-                options=lista_regioes,
-                default=bairros_default,
-                help="Selecione quais bairros você deseja monitorar."
-            )
-
-            nivel_atual = sub_data.get("nivel_minimo", "ALTO")
-            if nivel_atual not in ["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"]:
-                nivel_atual = "ALTO"
-            nivel_minimo = st.select_slider(
-                "⚠️ Nível Mínimo para Alerta",
-                options=["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"],
-                value=nivel_atual,
-                help="Alertas só serão disparados quando o risco atingir ou superar o nível escolhido."
-            )
-
-            if st.button("💾 Salvar Configurações", type="primary", use_container_width=True):
-                subscribers.setdefault(_user_email, {
-                    "data_cadastro": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                })
-                subscribers[_user_email]["bairros"] = bairros_alerta
-                subscribers[_user_email]["nivel_minimo"] = nivel_minimo
-                save_subscribers(subscribers)
-                st.session_state['email_mockup_msg'] = f"Configurações salvas! Bairros: {', '.join(bairros_alerta) if bairros_alerta else 'Nenhum'} | Nível: {nivel_minimo}"
-                st.session_state['email_mockup_level'] = nivel_minimo
-                st.success("✅ Configurações salvas!")
-                # Não chamamos st.rerun() aqui para evitar tela preta em caso de falha do Firebase
-
-        
-        # Admin - Acesso total
-        
-        elif _role == 'admin':
-            st.markdown('<div class="section-title">🛡️ Administração de Alertas</div>', unsafe_allow_html=True)
-
-            if not email_configured:
-                st.warning(
-                    "⚠️ Servidor SMTP não configurado. Os e-mails serão simulados localmente."
-                )
-
-            # --- Verificação: buscar por e-mail não cadastrado ---
-            st.markdown("#### ✉️ Buscar Assinante por E-mail")
-            email_busca = st.text_input(
-                "Buscar e-mail cadastrado",
-                placeholder="email@exemplo.com",
-                key="admin_search_email"
-            )
-
-            if st.button("🔍 Buscar", use_container_width=True):
-                if email_busca.strip().lower() in subscribers:
-                    st.session_state['admin_edit_email'] = email_busca.strip().lower()
-                else:
-                    st.warning("E-mail não encontrado nas assinaturas.")
-
-            # --- Formulário de edição (se admin selecionou um e-mail) ---
-            if 'admin_edit_email' in st.session_state and st.session_state['admin_edit_email']:
-                edit_email = st.session_state['admin_edit_email']
-                st.markdown(f"#### ⚙️ Editar Preferências: **{edit_email}**")
-
-                sub_data = subscribers.get(edit_email, {"bairros": [], "nivel_minimo": "ALTO"})
-                bairros_edit_default = [b for b in (sub_data.get("bairros") or []) if b in lista_regioes]
-
-                bairros_edit = st.multiselect(
-                    "📍 Bairros Monitorados",
-                    options=lista_regioes,
-                    default=bairros_edit_default,
-                    key=f"admin_bairros_{edit_email}"
-                )
-
-                nivel_edit_atual = sub_data.get("nivel_minimo", "ALTO")
-                if nivel_edit_atual not in ["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"]:
-                    nivel_edit_atual = "ALTO"
-                nivel_edit = st.select_slider(
-                    "Nível Mínimo para Alerta",
-                    options=["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"],
-                    value=nivel_edit_atual,
-                    key=f"admin_nivel_{edit_email}"
-                )
-
-                col_admin_save, col_admin_del = st.columns(2)
-                with col_admin_save:
-                    if st.button("💾 Salvar", type="primary", use_container_width=True):
-                        subscribers.setdefault(edit_email, {
-                            "data_cadastro": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                        })
-                        subscribers[edit_email]["bairros"] = bairros_edit
-                        subscribers[edit_email]["nivel_minimo"] = nivel_edit
-                        save_subscribers(subscribers)
-                        st.success(f"Configurações de {edit_email} atualizadas!")
-                        st.rerun()
-                with col_admin_del:
-                    if st.button("🗑️ Excluir Assinatura", use_container_width=True):
-                        del subscribers[edit_email]
-                        save_subscribers(subscribers)
-                        del st.session_state['admin_edit_email']
-                        st.success(f"Assinatura {edit_email} excluída!")
-                        st.rerun()
-
-        else:
-            st.info("A Central de Alertas requer login. Acesse via aba 'Administrador' ou 'Assinante' na tela de login.")
-
+        Crie uma conta gratuita em menos de 1 minuto para escolher seus bairros e receber alertas automáticos.
+        """)
+        col_g1, col_g2 = st.columns(2)
+        with col_g1:
+            if st.button("📝 Criar Conta Gratuita", type="primary", use_container_width=True, key="btn_guest_register"):
+                _reset_to_login('register')
+        with col_g2:
+            if st.button("🔑 Já tenho conta (Entrar)", use_container_width=True, key="btn_guest_login_tab"):
+                _reset_to_login('login')
         st.markdown('</div>', unsafe_allow_html=True)
+    else:
+        col_form, col_phone = st.columns([1.1, 0.9])
 
-        # --- TABELA DE ASSINANTES ATIVOS (apenas admin vê) ---
-        if _role == 'admin':
+        subscribers = load_subscribers()
+
+        # Carrega credenciais SMTP de st.secrets ou variáveis de ambiente
+        smtp_host = ""
+        smtp_port = 465
+        smtp_user = ""
+        smtp_pass = ""
+        try:
+            smtp_host = st.secrets.get("EMAIL_SMTP_HOST", os.environ.get("EMAIL_SMTP_HOST", ""))
+            smtp_port = int(st.secrets.get("EMAIL_SMTP_PORT", os.environ.get("EMAIL_SMTP_PORT", 465)))
+            smtp_user = st.secrets.get("EMAIL_SMTP_USER", os.environ.get("EMAIL_SMTP_USER", ""))
+            smtp_pass = st.secrets.get("EMAIL_SMTP_PASS", os.environ.get("EMAIL_SMTP_PASS", ""))
+        except Exception:
+            smtp_host = os.environ.get("EMAIL_SMTP_HOST", "")
+            smtp_port = int(os.environ.get("EMAIL_SMTP_PORT", 465))
+            smtp_user = os.environ.get("EMAIL_SMTP_USER", "")
+            smtp_pass = os.environ.get("EMAIL_SMTP_PASS", "")
+
+        email_configured = bool(smtp_host and smtp_user and smtp_pass)
+
+        # Calcular alertas gerados padrão (para pré-visualização)
+        alertas_gerados = []
+        for reg, info in REGIOES_INFO.items():
+            feats = REGIOES_FEATURES.get(reg, {'dist_rio_km': 1.0, 'dist_favela_km': 1.0, 'altitude_m': 20.0})
+            wd_reg = weather_data_by_region.get(reg) if is_realtime else None
+            input_df = pd.DataFrame([{
+                'temperatura':        wd_reg['temperatura'] if wd_reg else temp_val,
+                'umidade':            wd_reg['umidade'] if wd_reg else umid_val,
+                'velocidade_vento':   wd_reg['velocidade_vento'] if wd_reg else wind_val,
+                'pressao_atmosferica':wd_reg['pressao_atmosferica'] if wd_reg else press_val,
+                'nivel_mare':         mare_estimada,
+                'chuva_1h':           wd_reg['chuva_1h'] if wd_reg else chuva1_val,
+                'chuva_3h':           wd_reg['chuva_3h'] if wd_reg else chuva3_val,
+                'chuva_6h':           wd_reg['chuva_6h'] if wd_reg else chuva6_val,
+                'dist_rio_km':        feats['dist_rio_km'],
+                'dist_favela_km':     feats['dist_favela_km'],
+                'altitude_m':         feats['altitude_m'],
+                'regiao':             reg
+            }])
+            prob_reg = pipeline.predict_proba(input_df)[0][1] * 100
+            _, _, _, nivel_reg = risk_label(prob_reg)
+
+            hora_pico_est = now_jp.replace(minute=0, second=0, microsecond=0) + timedelta(hours=2)
+            hora_pico_str = hora_pico_est.strftime('%H:%M')
+
+            if nivel_reg in ["ALTO", "CRÍTICO"]:
+                msg = build_email_body_plain(reg, prob_reg, mare_estimada, hora_pico_str)
+                alertas_gerados.append({'regiao': reg, 'prob': prob_reg, 'nivel': nivel_reg, 'msg': msg})
+
+        with col_form:
             st.markdown('<div class="glass-panel">', unsafe_allow_html=True)
-            st.markdown('<div class="section-title">👥 Assinaturas de E-mail Ativas</div>', unsafe_allow_html=True)
 
-            if subscribers:
-                # Exibição tabular estruturada para o Administrador
-                sub_list = []
-                for sub_email, data in subscribers.items():
-                    sub_list.append({
-                        "E-mail": sub_email,
-                        "Bairros Monitorados": ", ".join(data.get("bairros", [])) if data.get("bairros") else "Nenhum",
-                        "Nível Mínimo": data.get("nivel_minimo", "ALTO"),
-                        "Data de Cadastro": data.get("data_cadastro", "N/A")
-                    })
-                df_subs = pd.DataFrame(sub_list)
-                
-                # Exibe a tabela nativa estilizada no Streamlit
-                st_df_stretch(df_subs, hide_index=True)
-                
-                # Exportação CSV
-                csv_data = df_subs.to_csv(index=False, encoding='utf-8-sig')
-                st.download_button(
-                    label="📥 Baixar Assinaturas (CSV)",
-                    data=csv_data,
-                    file_name="urbsense_assinaturas_ativas.csv",
-                    mime="text/csv",
-                    key="btn_download_csv_subs",
-                    use_container_width=True
+            
+            # Assinante (usuário logado)
+            
+            if _role == 'user' and _user_email:
+                st.markdown('<div class="section-title">Meus Alertas por E-mail</div>', unsafe_allow_html=True)
+                st.markdown(f"""
+                Você está logado como **{_user_email}**. Gerencie suas preferências de alerta abaixo.
+                """)
+
+                if not email_configured:
+                    st.warning(
+                        "⚠️ Servidor SMTP não configurado. Os e-mails funcionam no modo demonstração."
+                    )
+
+                # Verificar se o usuário tem cadastro
+                if _user_email not in subscribers:
+                    # Criar assinatura automática
+                    subscribers[_user_email] = {
+                        "bairros": [],
+                        "nivel_minimo": "ALTO",
+                        "data_cadastro": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    }
+                    save_subscribers(subscribers)
+
+                sub_data = subscribers.get(_user_email, {"bairros": [], "nivel_minimo": "ALTO"})
+
+                # Garantir que os bairros salvos na preferência do usuário ainda existem na lista de regiões
+                bairros_salvos = sub_data.get("bairros") or []
+                bairros_default = [b for b in bairros_salvos if b in lista_regioes]
+
+                bairros_alerta = st.multiselect(
+                    "📍 Bairros a Monitorar por E-mail",
+                    options=lista_regioes,
+                    default=bairros_default,
+                    help="Selecione quais bairros você deseja monitorar."
                 )
-                
-                st.markdown("---")
-                st.markdown("##### 🛠️ Ações Rápidas por Assinante")
 
-                for sub_email, data in list(subscribers.items()):
-                    bairros_list = data.get('bairros') or []
-                    nivel_min = data.get('nivel_minimo', 'ALTO')
-                    bairros_str = ", ".join(bairros_list) if bairros_list else "Nenhum"
+                nivel_atual = sub_data.get("nivel_minimo", "ALTO")
+                if nivel_atual not in ["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"]:
+                    nivel_atual = "ALTO"
+                nivel_minimo = st.select_slider(
+                    "⚠️ Nível Mínimo para Alerta",
+                    options=["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"],
+                    value=nivel_atual,
+                    help="Alertas só serão disparados quando o risco atingir ou superar o nível escolhido."
+                )
 
-                    col_sub_info, col_sub_act = st.columns([3.5, 1.5])
-                    with col_sub_info:
-                        st.markdown(f"📧 **{sub_email}**")
-                        st.caption(f"Bairros: *{bairros_str}*  |  Mínimo: **{nivel_min}**")
-                    with col_sub_act:
-                        col_del, col_test = st.columns(2)
-                        with col_del:
-                            if st.button("🗑️", key=f"del_{sub_email}", help=f"Remover assinatura de {sub_email}"):
-                                del subscribers[sub_email]
-                                save_subscribers(subscribers)
-                                st.success(f"Assinatura {sub_email} removida!")
-                                st.rerun()
-                        with col_test:
-                            if st.button("⚡", key=f"test_{sub_email}", help=f"Disparar alerta de teste"):
-                                alertas_enviados = []
-                                for reg in bairros_list:
-                                    feats = REGIOES_FEATURES.get(reg, {'dist_rio_km': 1.0, 'dist_favela_km': 1.0, 'altitude_m': 20.0})
-                                    wd_reg = weather_data_by_region.get(reg) if is_realtime else None
-                                    input_df = pd.DataFrame([{
-                                        'temperatura':        wd_reg['temperatura'] if wd_reg else temp_val,
-                                        'umidade':            wd_reg['umidade'] if wd_reg else umid_val,
-                                        'velocidade_vento':   wd_reg['velocidade_vento'] if wd_reg else wind_val,
-                                        'pressao_atmosferica':wd_reg['pressao_atmosferica'] if wd_reg else press_val,
-                                        'nivel_mare':         mare_estimada,
-                                        'chuva_1h':           wd_reg['chuva_1h'] if wd_reg else chuva1_val,
-                                        'chuva_3h':           wd_reg['chuva_3h'] if wd_reg else chuva3_val,
-                                        'chuva_6h':           wd_reg['chuva_6h'] if wd_reg else chuva6_val,
-                                        'dist_rio_km':        feats['dist_rio_km'],
-                                        'dist_favela_km':     feats['dist_favela_km'],
-                                        'altitude_m':         feats['altitude_m'],
-                                        'regiao':             reg
-                                    }])
-                                    prob_reg = pipeline.predict_proba(input_df)[0][1] * 100
-                                    _, _, _, nivel_reg = risk_label(prob_reg)
-                                    hora_pico_est = now_jp.replace(minute=0, second=0, microsecond=0) + timedelta(hours=2)
-                                    hora_pico_str = hora_pico_est.strftime('%H:%M')
+                if st.button("💾 Salvar Configurações", type="primary", use_container_width=True):
+                    subscribers.setdefault(_user_email, {
+                        "data_cadastro": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                    })
+                    subscribers[_user_email]["bairros"] = bairros_alerta
+                    subscribers[_user_email]["nivel_minimo"] = nivel_minimo
+                    save_subscribers(subscribers)
+                    st.session_state['email_mockup_msg'] = f"Configurações salvas! Bairros: {', '.join(bairros_alerta) if bairros_alerta else 'Nenhum'} | Nível: {nivel_minimo}"
+                    st.session_state['email_mockup_level'] = nivel_minimo
+                    st.success("✅ Configurações salvas!")
+                    # Não chamamos st.rerun() aqui para evitar tela preta em caso de falha do Firebase
 
-                                    niveis_ordem = ["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"]
-                                    nivel_ref = nivel_min if nivel_min in niveis_ordem else "ALTO"
-                                    if niveis_ordem.index(nivel_reg) >= niveis_ordem.index(nivel_ref):
-                                        body_plain = build_email_body_plain(reg, prob_reg, mare_estimada, hora_pico_str)
-                                        body_html = build_email_body_html(reg, prob_reg, mare_estimada, hora_pico_str)
-                                        alertas_enviados.append(body_plain)
-                                        if email_configured:
-                                            send_alert_email(smtp_host, smtp_port, smtp_user, smtp_pass, sub_email, f"🚨 Urbsense — Alerta {nivel_reg}: {reg}", body_plain, body_html)
+            
+            # Admin - Acesso total
+            
+            elif _role == 'admin':
+                st.markdown('<div class="section-title">🛡️ Administração de Alertas</div>', unsafe_allow_html=True)
 
-                                if alertas_enviados:
-                                    st.session_state['email_mockup_msg'] = alertas_enviados[0]
-                                    st.session_state['email_mockup_level'] = nivel_min
-                                    st.success(f"Teste disparado para {sub_email}!")
-                                    st.rerun()
-                                else:
-                                    st.info("Nenhum bairro atingiu o limiar de risco.")
+                if not email_configured:
+                    st.warning(
+                        "⚠️ Servidor SMTP não configurado. Os e-mails serão simulados localmente."
+                    )
+
+                # --- Verificação: buscar por e-mail não cadastrado ---
+                st.markdown("#### ✉️ Buscar Assinante por E-mail")
+                email_busca = st.text_input(
+                    "Buscar e-mail cadastrado",
+                    placeholder="email@exemplo.com",
+                    key="admin_search_email"
+                )
+
+                if st.button("🔍 Buscar", use_container_width=True):
+                    if email_busca.strip().lower() in subscribers:
+                        st.session_state['admin_edit_email'] = email_busca.strip().lower()
+                    else:
+                        st.warning("E-mail não encontrado nas assinaturas.")
+
+                # --- Formulário de edição (se admin selecionou um e-mail) ---
+                if 'admin_edit_email' in st.session_state and st.session_state['admin_edit_email']:
+                    edit_email = st.session_state['admin_edit_email']
+                    st.markdown(f"#### ⚙️ Editar Preferências: **{edit_email}**")
+
+                    sub_data = subscribers.get(edit_email, {"bairros": [], "nivel_minimo": "ALTO"})
+                    bairros_edit_default = [b for b in (sub_data.get("bairros") or []) if b in lista_regioes]
+
+                    bairros_edit = st.multiselect(
+                        "📍 Bairros Monitorados",
+                        options=lista_regioes,
+                        default=bairros_edit_default,
+                        key=f"admin_bairros_{edit_email}"
+                    )
+
+                    nivel_edit_atual = sub_data.get("nivel_minimo", "ALTO")
+                    if nivel_edit_atual not in ["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"]:
+                        nivel_edit_atual = "ALTO"
+                    nivel_edit = st.select_slider(
+                        "Nível Mínimo para Alerta",
+                        options=["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"],
+                        value=nivel_edit_atual,
+                        key=f"admin_nivel_{edit_email}"
+                    )
+
+                    col_admin_save, col_admin_del = st.columns(2)
+                    with col_admin_save:
+                        if st.button("💾 Salvar", type="primary", use_container_width=True):
+                            subscribers.setdefault(edit_email, {
+                                "data_cadastro": datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                            })
+                            subscribers[edit_email]["bairros"] = bairros_edit
+                            subscribers[edit_email]["nivel_minimo"] = nivel_edit
+                            save_subscribers(subscribers)
+                            st.success(f"Configurações de {edit_email} atualizadas!")
+                            st.rerun()
+                    with col_admin_del:
+                        if st.button("🗑️ Excluir Assinatura", use_container_width=True):
+                            del subscribers[edit_email]
+                            save_subscribers(subscribers)
+                            del st.session_state['admin_edit_email']
+                            st.success(f"Assinatura {edit_email} excluída!")
+                            st.rerun()
+
             else:
-                st.info("Nenhuma assinatura ativa.")
+                st.info("A Central de Alertas requer login. Acesse via aba 'Entrar' ou 'Criar Conta' na tela de login.")
 
             st.markdown('</div>', unsafe_allow_html=True)
 
-    # --- COLUNA DIREITA: PRÉ-VISUALIZAÇÃO DO E-MAIL ---
-    with col_phone:
-        st.markdown('<div class="glass-panel">', unsafe_allow_html=True)
-        st.markdown('<div class="section-title">📧 Pré-visualização do E-mail</div>', unsafe_allow_html=True)
+            # --- TABELA DE ASSINANTES ATIVOS (apenas admin vê) ---
+            if _role == 'admin':
+                st.markdown('<div class="glass-panel">', unsafe_allow_html=True)
+                st.markdown('<div class="section-title">👥 Assinaturas de E-mail Ativas</div>', unsafe_allow_html=True)
 
-        if st.session_state['email_mockup_msg'] is not None:
-            msg_preview = st.session_state['email_mockup_msg']
-            nivel_preview = st.session_state.get('email_mockup_level', "BAIXO")
-            reg_preview = "Notificação de Sistema"
-            prob_preview = 0.0
-        else:
-            if alertas_gerados:
-                alerta_preview = alertas_gerados[0]
-                prob_preview = alerta_preview['prob']
-                nivel_preview = alerta_preview['nivel']
-                reg_preview = alerta_preview['regiao']
-                msg_preview = alerta_preview['msg']
+                if subscribers:
+                    # Exibição tabular estruturada para o Administrador
+                    sub_list = []
+                    for sub_email, data in subscribers.items():
+                        sub_list.append({
+                            "E-mail": sub_email,
+                            "Bairros Monitorados": ", ".join(data.get("bairros", [])) if data.get("bairros") else "Nenhum",
+                            "Nível Mínimo": data.get("nivel_minimo", "ALTO"),
+                            "Data de Cadastro": data.get("data_cadastro", "N/A")
+                        })
+                    df_subs = pd.DataFrame(sub_list)
+                    
+                    # Exibe a tabela nativa estilizada no Streamlit
+                    st_df_stretch(df_subs, hide_index=True)
+                    
+                    # Exportação CSV
+                    csv_data = df_subs.to_csv(index=False, encoding='utf-8-sig')
+                    st.download_button(
+                        label="📥 Baixar Assinaturas (CSV)",
+                        data=csv_data,
+                        file_name="urbsense_assinaturas_ativas.csv",
+                        mime="text/csv",
+                        key="btn_download_csv_subs",
+                        use_container_width=True
+                    )
+                    
+                    st.markdown("---")
+                    st.markdown("##### 🛠️ Ações Rápidas por Assinante")
+
+                    for sub_email, data in list(subscribers.items()):
+                        bairros_list = data.get('bairros') or []
+                        nivel_min = data.get('nivel_minimo', 'ALTO')
+                        bairros_str = ", ".join(bairros_list) if bairros_list else "Nenhum"
+
+                        col_sub_info, col_sub_act = st.columns([3.5, 1.5])
+                        with col_sub_info:
+                            st.markdown(f"📧 **{sub_email}**")
+                            st.caption(f"Bairros: *{bairros_str}*  |  Mínimo: **{nivel_min}**")
+                        with col_sub_act:
+                            col_del, col_test = st.columns(2)
+                            with col_del:
+                                if st.button("🗑️", key=f"del_{sub_email}", help=f"Remover assinatura de {sub_email}"):
+                                    del subscribers[sub_email]
+                                    save_subscribers(subscribers)
+                                    st.success(f"Assinatura {sub_email} removida!")
+                                    st.rerun()
+                            with col_test:
+                                if st.button("⚡", key=f"test_{sub_email}", help=f"Disparar alerta de teste"):
+                                    alertas_enviados = []
+                                    for reg in bairros_list:
+                                        feats = REGIOES_FEATURES.get(reg, {'dist_rio_km': 1.0, 'dist_favela_km': 1.0, 'altitude_m': 20.0})
+                                        wd_reg = weather_data_by_region.get(reg) if is_realtime else None
+                                        input_df = pd.DataFrame([{
+                                            'temperatura':        wd_reg['temperatura'] if wd_reg else temp_val,
+                                            'umidade':            wd_reg['umidade'] if wd_reg else umid_val,
+                                            'velocidade_vento':   wd_reg['velocidade_vento'] if wd_reg else wind_val,
+                                            'pressao_atmosferica':wd_reg['pressao_atmosferica'] if wd_reg else press_val,
+                                            'nivel_mare':         mare_estimada,
+                                            'chuva_1h':           wd_reg['chuva_1h'] if wd_reg else chuva1_val,
+                                            'chuva_3h':           wd_reg['chuva_3h'] if wd_reg else chuva3_val,
+                                            'chuva_6h':           wd_reg['chuva_6h'] if wd_reg else chuva6_val,
+                                            'dist_rio_km':        feats['dist_rio_km'],
+                                            'dist_favela_km':     feats['dist_favela_km'],
+                                            'altitude_m':         feats['altitude_m'],
+                                            'regiao':             reg
+                                        }])
+                                        prob_reg = pipeline.predict_proba(input_df)[0][1] * 100
+                                        _, _, _, nivel_reg = risk_label(prob_reg)
+                                        hora_pico_est = now_jp.replace(minute=0, second=0, microsecond=0) + timedelta(hours=2)
+                                        hora_pico_str = hora_pico_est.strftime('%H:%M')
+
+                                        niveis_ordem = ["BAIXO", "MÉDIO", "ALTO", "CRÍTICO"]
+                                        nivel_ref = nivel_min if nivel_min in niveis_ordem else "ALTO"
+                                        if niveis_ordem.index(nivel_reg) >= niveis_ordem.index(nivel_ref):
+                                            body_plain = build_email_body_plain(reg, prob_reg, mare_estimada, hora_pico_str)
+                                            body_html = build_email_body_html(reg, prob_reg, mare_estimada, hora_pico_str)
+                                            alertas_enviados.append(body_plain)
+                                            if email_configured:
+                                                send_alert_email(smtp_host, smtp_port, smtp_user, smtp_pass, sub_email, f"🚨 Urbsense — Alerta {nivel_reg}: {reg}", body_plain, body_html)
+
+                                    if alertas_enviados:
+                                        st.session_state['email_mockup_msg'] = alertas_enviados[0]
+                                        st.session_state['email_mockup_level'] = nivel_min
+                                        st.success(f"Teste disparado para {sub_email}!")
+                                        st.rerun()
+                                    else:
+                                        st.info("Nenhum bairro atingiu o limiar de risco.")
+                else:
+                    st.info("Nenhuma assinatura ativa.")
+
+                st.markdown('</div>', unsafe_allow_html=True)
+
+        # --- COLUNA DIREITA: PRÉ-VISUALIZAÇÃO DO E-MAIL ---
+        with col_phone:
+            st.markdown('<div class="glass-panel">', unsafe_allow_html=True)
+            st.markdown('<div class="section-title">📧 Pré-visualização do E-mail</div>', unsafe_allow_html=True)
+
+            if st.session_state['email_mockup_msg'] is not None:
+                msg_preview = st.session_state['email_mockup_msg']
+                nivel_preview = st.session_state.get('email_mockup_level', "BAIXO")
+                reg_preview = "Notificação de Sistema"
+                prob_preview = 0.0
             else:
-                feats_pv = REGIOES_FEATURES.get(regiao_selecionada, {'dist_rio_km': 1.0, 'dist_favela_km': 1.0, 'altitude_m': 20.0})
-                wd_pv = weather_data_by_region.get(regiao_selecionada) if is_realtime else None
-                input_pv = pd.DataFrame([{
-                    'temperatura':        wd_pv['temperatura'] if wd_pv else 27.0,
-                    'umidade':            wd_pv['umidade'] if wd_pv else 82.0,
-                    'velocidade_vento':   wd_pv['velocidade_vento'] if wd_pv else 4.0,
-                    'pressao_atmosferica':wd_pv['pressao_atmosferica'] if wd_pv else 1012.0,
-                    'nivel_mare':         mare_estimada,
-                    'chuva_1h':           wd_pv['chuva_1h'] if wd_pv else chuva1_val,
-                    'chuva_3h':           wd_pv['chuva_3h'] if wd_pv else chuva3_val,
-                    'chuva_6h':           wd_pv['chuva_6h'] if wd_pv else chuva6_val,
-                    'dist_rio_km':        feats_pv['dist_rio_km'],
-                    'dist_favela_km':     feats_pv['dist_favela_km'],
-                    'altitude_m':         feats_pv['altitude_m'],
-                    'regiao':             regiao_selecionada
-                }])
-                prob_preview = pipeline.predict_proba(input_pv)[0][1] * 100
-                _, _, _, nivel_preview = risk_label(prob_preview)
-                reg_preview = regiao_selecionada
-                msg_preview = build_email_body_plain(
-                    reg_preview, prob_preview, mare_estimada,
-                    (now_jp + timedelta(hours=2)).strftime('%H:%M')
-                )
+                if alertas_gerados:
+                    alerta_preview = alertas_gerados[0]
+                    prob_preview = alerta_preview['prob']
+                    nivel_preview = alerta_preview['nivel']
+                    reg_preview = alerta_preview['regiao']
+                    msg_preview = alerta_preview['msg']
+                else:
+                    feats_pv = REGIOES_FEATURES.get(regiao_selecionada, {'dist_rio_km': 1.0, 'dist_favela_km': 1.0, 'altitude_m': 20.0})
+                    wd_pv = weather_data_by_region.get(regiao_selecionada) if is_realtime else None
+                    input_pv = pd.DataFrame([{
+                        'temperatura':        wd_pv['temperatura'] if wd_pv else 27.0,
+                        'umidade':            wd_pv['umidade'] if wd_pv else 82.0,
+                        'velocidade_vento':   wd_pv['velocidade_vento'] if wd_pv else 4.0,
+                        'pressao_atmosferica':wd_pv['pressao_atmosferica'] if wd_pv else 1012.0,
+                        'nivel_mare':         mare_estimada,
+                        'chuva_1h':           wd_pv['chuva_1h'] if wd_pv else chuva1_val,
+                        'chuva_3h':           wd_pv['chuva_3h'] if wd_pv else chuva3_val,
+                        'chuva_6h':           wd_pv['chuva_6h'] if wd_pv else chuva6_val,
+                        'dist_rio_km':        feats_pv['dist_rio_km'],
+                        'dist_favela_km':     feats_pv['dist_favela_km'],
+                        'altitude_m':         feats_pv['altitude_m'],
+                        'regiao':             regiao_selecionada
+                    }])
+                    prob_preview = pipeline.predict_proba(input_pv)[0][1] * 100
+                    _, _, _, nivel_preview = risk_label(prob_preview)
+                    reg_preview = regiao_selecionada
+                    msg_preview = build_email_body_plain(
+                        reg_preview, prob_preview, mare_estimada,
+                        (now_jp + timedelta(hours=2)).strftime('%H:%M')
+                    )
 
-        badge_color_map = {"BAIXO": "#10b981", "MÉDIO": "#f59e0b", "ALTO": "#f97316", "CRÍTICO": "#ef4444"}
-        badge_color_preview = badge_color_map.get(nivel_preview, "#f59e0b")
-        badge_map = {"BAIXO": "badge-low", "MÉDIO": "badge-medium", "ALTO": "badge-high", "CRÍTICO": "badge-critical"}
-        badge_class = badge_map.get(nivel_preview, "badge-medium")
+            badge_color_map = {"BAIXO": "#10b981", "MÉDIO": "#f59e0b", "ALTO": "#f97316", "CRÍTICO": "#ef4444"}
+            badge_color_preview = badge_color_map.get(nivel_preview, "#f59e0b")
+            badge_map = {"BAIXO": "badge-low", "MÉDIO": "badge-medium", "ALTO": "badge-high", "CRÍTICO": "badge-critical"}
+            badge_class = badge_map.get(nivel_preview, "badge-medium")
 
-        msg_lines = msg_preview.split('\n')
-        msg_html_preview = '<br>'.join(msg_lines)
+            msg_lines = msg_preview.split('\n')
+            msg_html_preview = '<br>'.join(msg_lines)
 
-        hora_atual_str = datetime.now(tz_jp).strftime('%H:%M')
+            hora_atual_str = datetime.now(tz_jp).strftime('%H:%M')
 
-        # Mockup de cliente de e-mail (estilo card elegante)
-        st.markdown(f"""
-        <div style="background:#1e293b;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);box-shadow:0 8px 32px rgba(0,0,0,0.4);">
-          <!-- Barra do cliente de email -->
-          <div style="background:#0f172a;padding:10px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.06);">
-            <div style="width:10px;height:10px;border-radius:50%;background:#ef4444;"></div>
-            <div style="width:10px;height:10px;border-radius:50%;background:#f59e0b;"></div>
-            <div style="width:10px;height:10px;border-radius:50%;background:#10b981;"></div>
-            <span style="margin-left:8px;color:#64748b;font-size:11px;">📧 Caixa de Entrada — Urbsense</span>
-          </div>
-          <!-- Cabeçalho do email -->
-          <div style="padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.06);">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="color:#38bdf8;font-size:12px;font-weight:700;">⛈️ Urbsense Alertas</span>
-              <span style="color:#64748b;font-size:11px;">{hora_atual_str}</span>
+            # Mockup de cliente de e-mail (estilo card elegante)
+            st.markdown(f"""
+            <div style="background:#1e293b;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.08);box-shadow:0 8px 32px rgba(0,0,0,0.4);">
+              <!-- Barra do cliente de email -->
+              <div style="background:#0f172a;padding:10px 16px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                <div style="width:10px;height:10px;border-radius:50%;background:#ef4444;"></div>
+                <div style="width:10px;height:10px;border-radius:50%;background:#f59e0b;"></div>
+                <div style="width:10px;height:10px;border-radius:50%;background:#10b981;"></div>
+                <span style="margin-left:8px;color:#64748b;font-size:11px;">📧 Caixa de Entrada — Urbsense</span>
+              </div>
+              <!-- Cabeçalho do email -->
+              <div style="padding:14px 18px;border-bottom:1px solid rgba(255,255,255,0.06);">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                  <span style="color:#38bdf8;font-size:12px;font-weight:700;">⛈️ Urbsense Alertas</span>
+                  <span style="color:#64748b;font-size:11px;">{hora_atual_str}</span>
+                </div>
+                <div style="margin-top:4px;">
+                  <span style="color:#e2e8f0;font-size:13px;font-weight:600;">🔔 Alerta Urbsense — {nivel_preview}</span>
+                </div>
+                <div style="margin-top:4px;">
+                  <span class="alert-badge {badge_class}">NÍVEL {nivel_preview}</span>
+                </div>
+              </div>
+              <!-- Corpo do email -->
+              <div style="padding:16px 18px;">
+                <div style="background:#0f172a;border-radius:10px;padding:14px;border-left:4px solid {badge_color_preview};">
+                  <p style="margin:0;color:#cbd5e1;font-size:12px;line-height:1.8;">{msg_html_preview}</p>
+                </div>
+              </div>
+              <!-- Footer do email -->
+              <div style="padding:10px 18px;background:#0a0f1e;border-top:1px solid rgba(255,255,255,0.04);">
+                <p style="margin:0;color:#475569;font-size:10px;text-align:center;">🤖 Urbsense JP © 2026 — João Pessoa/PB</p>
+              </div>
             </div>
-            <div style="margin-top:4px;">
-              <span style="color:#e2e8f0;font-size:13px;font-weight:600;">🔔 Alerta Urbsense — {nivel_preview}</span>
-            </div>
-            <div style="margin-top:4px;">
-              <span class="alert-badge {badge_class}">NÍVEL {nivel_preview}</span>
-            </div>
-          </div>
-          <!-- Corpo do email -->
-          <div style="padding:16px 18px;">
-            <div style="background:#0f172a;border-radius:10px;padding:14px;border-left:4px solid {badge_color_preview};">
-              <p style="margin:0;color:#cbd5e1;font-size:12px;line-height:1.8;">{msg_html_preview}</p>
-            </div>
-          </div>
-          <!-- Footer do email -->
-          <div style="padding:10px 18px;background:#0a0f1e;border-top:1px solid rgba(255,255,255,0.04);">
-            <p style="margin:0;color:#475569;font-size:10px;text-align:center;">🤖 Urbsense JP © 2026 — João Pessoa/PB</p>
-          </div>
-        </div>
-        """, unsafe_allow_html=True)
+            """, unsafe_allow_html=True)
 
-        if reg_preview == "Notificação de Sistema":
-            st.caption("📍 Pré-visualizando mensagem de sistema.")
-        else:
-            st.caption(f"📍 Pré-visualizando e-mail para **{reg_preview}** · Risco: **{prob_preview:.1f}%**")
-        st.markdown('</div>', unsafe_allow_html=True)
+            if reg_preview == "Notificação de Sistema":
+                st.caption("📍 Pré-visualizando mensagem de sistema.")
+            else:
+                st.caption(f"📍 Pré-visualizando e-mail para **{reg_preview}** · Risco: **{prob_preview:.1f}%**")
+            st.markdown('</div>', unsafe_allow_html=True)
 
 
 
